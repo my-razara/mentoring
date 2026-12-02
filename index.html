@@ -325,6 +325,12 @@
     padding:3px 10px;font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #ctList .acc:first-child summary{padding-top:2px;}
 
+  .impor{list-style:none;margin:0 0 10px;padding:0;max-height:46vh;overflow:auto;}
+  .impor li{padding:9px 0;border-top:1px solid var(--line);}
+  .impor li:first-child{border-top:none;}
+  .impor b{display:block;font-size:14.5px;}
+  .impor span{font-size:12.5px;color:var(--muted);}
+
   /* ---------- form ---------- */
   .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0;}
   .field label{font-size:13px;font-weight:600;color:var(--muted);}
@@ -1028,6 +1034,17 @@ function tampilkan(d){
 }
 function bukaDariLink(){
   if(!DATA) return;
+  var pr = (location.hash || '').match(/programs=([A-Za-z0-9_-]+)/);
+  if(pr){
+    history.replaceState(null, '', location.pathname + location.search);
+    var daftar = null;
+    try { daftar = JSON.parse(decodeURIComponent(escape(atob(pr[1].replace(/-/g, '+').replace(/_/g, '/'))))); }
+    catch(e){ toast('Link program rusak', true); return; }
+    if(TAB !== 'program') pindah('program');
+    var bukaP = function(){ tinjauProgram(daftar); };
+    if(pengurus()) bukaP(); else { setelahMasuk = bukaP; toggleKode(); }
+    return;
+  }
   var t = (location.hash || '').match(/templat=([A-Za-z0-9_-]+)/);
   if(t){
     history.replaceState(null, '', location.pathname + location.search);
@@ -1072,6 +1089,73 @@ function isiOpsi(){
   var kat = document.getElementById('f_kategori'), st = document.getElementById('f_status');
   kat.innerHTML = DATA.opsi.kategori.map(function(k){ return '<option>' + esc(k) + '</option>'; }).join('');
   st.innerHTML = DATA.opsi.status.map(function(s){ return '<option>' + esc(s) + '</option>'; }).join('');
+}
+
+/* ---------------- tambah banyak program sekaligus (dari link) ---------------- */
+function cariProgram(nama){
+  var k = String(nama || '').trim().toLowerCase();
+  return DATA.program.filter(function(p){ return String(p['Nama Program'] || '').trim().toLowerCase() === k; })[0];
+}
+function tinjauProgram(daftar){
+  if(!Array.isArray(daftar) || !daftar.length) return;
+  var baris = daftar.map(function(p){
+    var ada = cariProgram(p.nama);
+    var tgl = p.tanggalMulai ? tanggal(p.tanggalMulai) + (p.tanggalSelesai ? ' – ' + tanggal(p.tanggalSelesai) : '') : 'tanggal menyusul';
+    return '<li><b>' + esc(p.nama) + '</b><span>' + (ada ? 'Perbarui program yang sudah ada' : 'Program baru') + ' · ' + esc(tgl) +
+      ((p.persiapan || []).length ? ' · ' + p.persiapan.length + ' persiapan' : '') + '</span></li>';
+  }).join('');
+  bukaDlg('<h3 id="dlgJudul">Tambah rencana kegiatan</h3><p>Program berikut bakal dimasukin ke dashboard:</p>' +
+    '<ul class="impor">' + baris + '</ul><p class="salah" id="imporInfo"></p>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button><button class="btn" id="imporOk">Simpan semua</button></div>');
+  document.getElementById('imporOk').onclick = function(){ simpanBanyakProgram(daftar, this); };
+}
+function simpanBanyakProgram(daftar, tombol){
+  tombol.disabled = true;
+  var info = document.getElementById('imporInfo');
+  info.style.color = 'var(--muted)';
+  var langkah = Promise.resolve(), terakhir = null;
+  daftar.forEach(function(p, i){
+    langkah = langkah.then(function(){
+      info.textContent = 'Menyimpan ' + (i + 1) + ' dari ' + daftar.length + '...';
+      var ada = cariProgram(p.nama);
+      var catatan = ada ? (ada.Catatan || '') : '';
+      if(p.catatan && catatan.indexOf(p.catatan) === -1) catatan = (catatan ? catatan + '\n' : '') + p.catatan;
+      var data = {
+        id: ada ? ada.ID : '',
+        nama: ada ? ada['Nama Program'] : p.nama,
+        kategori: p.kategori || (ada && ada.Kategori) || 'Lainnya',
+        status: (ada && ada.Status) || p.status || 'Rencana',
+        tanggalMulai: p.tanggalMulai || (ada && ada['Tanggal Mulai']) || '',
+        tanggalSelesai: p.tanggalSelesai || (ada && ada['Tanggal Selesai']) || '',
+        waktu: (ada && ada.Waktu) || p.waktu || '',
+        pj: (ada && ada['Penanggung Jawab']) || p.pj || '',
+        lokasi: (ada && ada.Lokasi) || p.lokasi || '',
+        tujuan: (ada && ada.Tujuan) || p.tujuan || '',
+        catatan: catatan
+      };
+      return call('simpanProgram', [JSON.stringify(data), KODE]).then(function(d){
+        DATA = d; terakhir = d;
+        var prog = cariProgram(data.nama);
+        if(!prog) return;
+        var sudah = DATA.persiapan.filter(function(c){ return c['ID Program'] === prog.ID; })
+          .map(function(c){ return String(c.Item).trim().toLowerCase(); });
+        var item = (p.persiapan || []).filter(function(x){ return sudah.indexOf(String(x).trim().toLowerCase()) === -1; });
+        return item.reduce(function(rantai, x){
+          return rantai.then(function(){
+            return call('simpanPersiapan', [JSON.stringify({ idProgram: prog.ID, item: x, pic: '', deadline: '', selesai: false })])
+              .then(function(d2){ DATA = d2; terakhir = d2; });
+          });
+        }, Promise.resolve());
+      });
+    });
+  });
+  langkah.then(function(){
+    tutupDlg(); if(terakhir) segarkan(terakhir); toast(daftar.length + ' rencana kegiatan tersimpan');
+  }).catch(function(e){
+    tombol.disabled = false; info.style.color = 'var(--danger)';
+    info.textContent = ((e && e.message) || 'Gagal menyimpan') + '. Pencet Simpan semua lagi, yang sudah masuk nggak bakal dobel.';
+    if(terakhir) segarkan(terakhir);
+  });
 }
 
 /* ---------------- tombol + per halaman ---------------- */
