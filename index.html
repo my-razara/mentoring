@@ -555,6 +555,23 @@
   .layar-kode .sisa{width:min(320px,80vw);height:6px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;}
   .layar-kode .sisa i{display:block;height:100%;background:linear-gradient(90deg,#2E7BD6,#F6B82B);transition:width 1s linear;}
   .layar-kode p{margin:0;font-size:14px;color:#A9BCC7;max-width:340px;}
+  .layar-kode .qr{background:#fff;border-radius:16px;padding:12px;width:min(240px,62vw);aspect-ratio:1;display:flex;align-items:center;justify-content:center;}
+  .layar-kode .qr svg,.layar-kode .qr img{width:100%;height:100%;display:block;}
+  .layar-kode .qr[hidden]{display:none;}
+  .layar-kode .angka.kecil{font-size:clamp(40px,12vw,72px);}
+  .scan-box{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;}
+  .scan-box[hidden]{display:none;}
+  .scan-box video{flex:1;min-height:0;width:100%;object-fit:cover;}
+  .scan-box .bingkai{position:absolute;top:50%;left:50%;width:min(64vw,280px);aspect-ratio:1;transform:translate(-50%,-58%);
+    border:3px solid #F6B82B;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;}
+  .scan-box .bawah{position:absolute;left:0;right:0;bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+    background:linear-gradient(transparent,rgba(0,0,0,.75));}
+  .scan-box .bawah p{margin:0 0 12px;font-size:14px;}
+  .scan-box .bawah button{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:12px;padding:11px 22px;font-weight:700;font-size:14px;}
+  .scan-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;}
+  .scan-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .atau{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:0 0 10px;}
+  .atau::before,.atau::after{content:'';flex:1;height:1px;background:var(--line);}
   .layar-kode .tb{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;font-size:14px;}
   .rekap-i{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;}
   .rekap-i:first-child{border-top:none;}
@@ -949,10 +966,17 @@
 <div class="layar-kode" id="layarKode" hidden role="dialog" aria-modal="true" aria-label="Kode hadir">
   <h2 id="lkJudul"></h2>
   <p>Kode hadir · tunjukin ke anggota</p>
+  <div class="qr" id="lkQR" hidden></div>
   <div class="angka" id="lkAngka">----</div>
   <div class="sisa"><i id="lkSisa"></i></div>
-  <p id="lkInfo">Kode ganti tiap 30 detik. Anggota buka aplikasi → program ini → Absen sekarang.</p>
+  <p id="lkInfo">Kode ganti tiap 30 detik. Anggota scan QR ini (pakai tombol Absen di aplikasi atau kamera HP), atau ketik 4 angkanya.</p>
   <button class="tb" onclick="tutupLayarKode()">Tutup</button>
+</div>
+
+<div class="scan-box" id="scanBox" hidden role="dialog" aria-modal="true" aria-label="Scan QR hadir">
+  <video id="scanVideo" playsinline muted></video>
+  <div class="bingkai"></div>
+  <div class="bawah"><p id="scanInfo">Arahkan kamera ke QR di HP pengurus</p><button onclick="stopScan()">Batal</button></div>
 </div>
 
 <div class="lihat" id="lihat" hidden role="dialog" aria-modal="true" aria-label="Lihat dokumentasi">
@@ -1315,6 +1339,12 @@ function bukaDariLink(){
     history.replaceState(null, '', location.pathname + location.search);
     if(TAB !== 'program') pindah('program');
     bukaDetail(pg[1]);
+    return;
+  }
+  var hd = (location.hash || '').match(/^#hadir=([A-Za-z0-9_-]+)\.(\d{4})$/);
+  if(hd){
+    history.replaceState(null, '', location.pathname + location.search);
+    absenDariLink(hd[1], hd[2]);
     return;
   }
   if(location.hash === '#usulan'){
@@ -2748,6 +2778,7 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Enter' && dlgEnter && !document.getElementById('dlg').hidden){ e.preventDefault(); dlgEnter(); return; }
   if(e.key === 'Escape'){
     if(!document.getElementById('dlg').hidden){ tutupDlg(); return; }
+    if(!document.getElementById('scanBox').hidden){ stopScan(); return; }
     if(!document.getElementById('layarKode').hidden){ tutupLayarKode(); return; }
     ['form','detail','anggota','fotoBox','isiFormP','buatFormP','hasilFormP','lainnya'].forEach(tutup);
   }
@@ -2840,7 +2871,9 @@ function kirimRsvp(id, pil){
 function bukaAbsen(id){
   pastikanNama(function(){
     var x = DATA.program.filter(function(p){ return p.ID === id; })[0]; if(!x) return;
-    bukaDlg('<h3 id="dlgJudul">Absen: ' + esc(x['Nama Program']) + '</h3><p>Masukin 4 angka kode hadir yang tampil di HP pengurus. Absen sebagai <b>' + esc(saya()) + '</b>.</p>' +
+    bukaDlg('<h3 id="dlgJudul">Absen: ' + esc(x['Nama Program']) + '</h3><p>Scan QR atau ketik 4 angka yang tampil di HP pengurus. Absen sebagai <b>' + esc(saya()) + '</b>.</p>' +
+      '<button class="btn scan-btn" id="hdScan"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan QR</button>' +
+      '<div class="atau">atau ketik kode</div>' +
       '<div class="field"><input id="kodeHd" class="kode-hd" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000"></div>' +
       '<p class="salah" id="hdSalah"></p>' +
       '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button><button class="btn" id="hdOk">Absen</button></div>', 'kodeHd');
@@ -2858,6 +2891,79 @@ function bukaAbsen(id){
       });
     };
     ok.onclick = kirim; dlgEnter = kirim;
+    document.getElementById('hdScan').onclick = function(){
+      mulaiScan(function(teks){
+        var m = String(teks).match(/hadir=([A-Za-z0-9_-]+)\.(\d{4})/) || String(teks).match(/^()(\d{4})$/);
+        if(!m){ toast('QR ini bukan QR hadir mentoring', true); return; }
+        if(m[1] && m[1] !== id){ toast('QR ini buat program lain', true); return; }
+        inp.value = m[2]; kirim();
+      });
+    };
+  });
+}
+
+/* ----- scan QR (kamera) ----- */
+var scanStream = null, scanJalan = false;
+var LIB_QR = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+var LIB_BACA_QR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+function mulaiScan(dapat){
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ toast('Kamera nggak bisa dibuka di sini. Ketik kodenya aja ya.', true); return; }
+  var box = document.getElementById('scanBox'), video = document.getElementById('scanVideo');
+  var detektor = null;
+  try { if('BarcodeDetector' in window) detektor = new BarcodeDetector({ formats: ['qr_code'] }); } catch(e){ detektor = null; }
+  var siap = detektor ? Promise.resolve() : (window.jsQR ? Promise.resolve() : muatSkrip(LIB_BACA_QR));
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function(st){
+    scanStream = st; video.srcObject = st; box.hidden = false; scanJalan = true;
+    document.getElementById('scanInfo').textContent = 'Arahkan kamera ke QR di HP pengurus';
+    return video.play().then(function(){ return siap; });
+  }).then(function(){
+    var kanvas = document.createElement('canvas'), ctx = kanvas.getContext('2d', { willReadFrequently: true });
+    var cek = function(){
+      if(!scanJalan) return;
+      var selesai = function(teks){ if(teks){ stopScan(); dapat(teks); } else setTimeout(cek, 220); };
+      if(!video.videoWidth){ setTimeout(cek, 200); return; }
+      if(detektor){
+        detektor.detect(video).then(function(h){ selesai(h && h[0] && h[0].rawValue); }).catch(function(){ setTimeout(cek, 300); });
+      } else {
+        var w = Math.min(640, video.videoWidth), hgt = Math.round(video.videoHeight * w / video.videoWidth);
+        kanvas.width = w; kanvas.height = hgt; ctx.drawImage(video, 0, 0, w, hgt);
+        var hasil = window.jsQR ? jsQR(ctx.getImageData(0, 0, w, hgt).data, w, hgt) : null;
+        selesai(hasil && hasil.data);
+      }
+    };
+    cek();
+  }).catch(function(e){
+    stopScan();
+    toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Ketik kodenya aja ya.' : 'Kamera nggak bisa dibuka. Ketik kodenya aja ya.', true);
+  });
+}
+function stopScan(){
+  scanJalan = false;
+  if(scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream = null; }
+  document.getElementById('scanBox').hidden = true;
+}
+function linkHadir(id, kode){ return location.origin + location.pathname + '#hadir=' + id + '.' + kode; }
+function gambarQR(teks){
+  var el = document.getElementById('lkQR');
+  if(!window.qrcode){ el.hidden = true; return; }
+  try {
+    var q = qrcode(0, 'M'); q.addData(teks); q.make();
+    el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    el.hidden = false;
+    document.getElementById('lkAngka').classList.add('kecil');
+  } catch(e){ el.hidden = true; }
+}
+// dibuka dari scan kamera HP (link #hadir=ID.KODE)
+function absenDariLink(id, kode){
+  var x = DATA.program.filter(function(p){ return p.ID === id; })[0];
+  if(!x){ toast('Program buat absen ini nggak ketemu', true); return; }
+  if(TAB !== 'program') pindah('program');
+  pastikanNama(function(){
+    call('absen', [id, saya(), kode]).then(function(d){
+      segarkan(d); toast('Absen ' + x['Nama Program'] + ' tercatat!');
+    }).catch(function(e){
+      tanya(((e && e.message) || 'Gagal absen.') + ' Mau ketik kode manual?', function(){ bukaAbsen(id); }, { judul: 'Absen belum berhasil', ok: 'Ketik kode', aman: true });
+    });
   });
 }
 var lkTimer = null, lkKunci = null, lkWake = null;
@@ -2870,13 +2976,18 @@ function kodeDari(kunci, slot){
 function layarKode(id){
   var x = DATA.program.filter(function(p){ return p.ID === id; })[0]; if(!x) return;
   if(!(window.crypto && crypto.subtle)){ toast('HP ini belum mendukung kode hadir. Pakai absen manual ya.', true); return; }
+  if(!window.qrcode) muatSkrip(LIB_QR).catch(function(){});
   call('kunciHadir', [id, KODE]).then(function(r){
     lkKunci = r; document.getElementById('lkJudul').textContent = x['Nama Program'];
+    var terakhir = '';
     document.getElementById('layarKode').hidden = false;
     try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ lkWake = w; }).catch(function(){}); } catch(e){}
     var putar = function(){
       var det = r.detik || 30, now = Date.now() / 1000, slot = Math.floor(now / det), sisa = det - (now % det);
-      kodeDari(r.kunci, slot).then(function(k){ document.getElementById('lkAngka').textContent = k; });
+      kodeDari(r.kunci, slot).then(function(k){
+        document.getElementById('lkAngka').textContent = k;
+        if(k !== terakhir || (window.qrcode && document.getElementById('lkQR').hidden)){ terakhir = k; gambarQR(linkHadir(id, k)); }
+      });
       document.getElementById('lkSisa').style.width = (sisa / det * 100) + '%';
     };
     putar(); clearInterval(lkTimer); lkTimer = setInterval(putar, 1000);
@@ -2922,7 +3033,7 @@ function renderNoticeHadir(){
   });
   el.innerHTML = hari.map(function(x){
     return '<div class="notice"><span class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>' +
-      '<span class="tx"><b>Hari ini: ' + esc(x['Nama Program']) + '</b><span>' + (pengurus() ? 'Tampilkan kode hadir buat anggota yang datang' : 'Udah sampai? Absen pakai kode dari pengurus') + '</span></span>' +
+      '<span class="tx"><b>Hari ini: ' + esc(x['Nama Program']) + '</b><span>' + (pengurus() ? 'Tampilkan QR hadir buat anggota yang datang' : 'Udah sampai? Scan QR dari HP pengurus') + '</span></span>' +
       '<button class="btn sm" onclick="' + (pengurus() ? 'layarKode' : 'bukaAbsen') + '(\'' + x.ID + '\')">' + (pengurus() ? 'Kode' : 'Absen') + '</button></div>';
   }).join('');
 }
