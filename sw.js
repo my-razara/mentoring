@@ -1,7 +1,7 @@
 // Service worker dashboard mentoring.
 // Tampilan disimpan biar aplikasi kebuka cepat; data dari Apps Script selalu ambil langsung.
-const CACHE = 'mentoring-v6';
-const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest'];
+const CACHE = 'mentoring-v7';
+const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-maskable-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
