@@ -27,7 +27,8 @@ const SHEETS = {
   dokumentasi: 'Dokumentasi',
   keuangan: 'Keuangan',
   form: 'Form',
-  jawaban: 'Jawaban'
+  jawaban: 'Jawaban',
+  notif: 'Notif'
 };
 
 const HEADERS = {
@@ -40,7 +41,8 @@ const HEADERS = {
   Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal'],
   Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
   Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat'],
-  Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi']
+  Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi'],
+  Notif: ['Token', 'Kota', 'Kategori', 'Diupdate']
 };
 
 const TIPE_SOAL = ['singkat', 'paragraf', 'pilihan', 'centang', 'tanggal'];
@@ -71,8 +73,12 @@ const API_FUNGSI = [
   'simpanCatatan', 'hapusCatatan',
   'simpanKeuangan', 'hapusKeuangan',
   'simpanDokumentasi', 'hapusDokumentasi',
-  'simpanForm', 'hapusForm', 'kirimJawaban'
+  'simpanForm', 'hapusForm', 'kirimJawaban',
+  'daftarNotif', 'hapusNotif', 'tesNotif'
 ];
+
+// fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
+const TANPA_BUANG_CACHE = ['getData', 'cekKode', 'daftarNotif', 'hapusNotif', 'tesNotif'];
 
 function _json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -84,7 +90,7 @@ function _jalankan(fn, args, kode) {
   const f = globalThis[fn];
   if (typeof f !== 'function') throw new Error('Fungsi ' + fn + ' belum ada di Code.gs.');
   // fungsi yang ngubah data: buang cache dulu biar hasil yang dikirim balik selalu terbaru
-  if (fn !== 'getData' && fn !== 'cekKode') _hapusCache();
+  if (TANPA_BUANG_CACHE.indexOf(fn) === -1) _hapusCache();
   return _saring(f.apply(null, Array.isArray(args) ? args : []), kode);
 }
 
@@ -661,9 +667,11 @@ function simpanProgram(payload, kode) {
       Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm')
     ];
     let row = data.id ? _findRow(SHEETS.program, data.id) : -1;
+    const lama = row > 0 ? sheet.getRange(row, 1, 1, baris.length).getValues()[0].map(_cell) : null;
     if (row < 0) row = sheet.getLastRow() + 1;
     sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
     sheet.getRange(row, 4, 1, 3).setNumberFormat('@');
+    _notifProgram(baris, lama);
     return getData();
   } finally {
     lock.releaseLock();
@@ -675,7 +683,10 @@ function ubahStatus(id, status, kode) {
   const row = _findRow(SHEETS.program, id);
   if (row < 0) throw new Error('Program tidak ditemukan.');
   const sheet = _sheet(SHEETS.program);
+  const lama = sheet.getRange(row, 1, 1, HEADERS.Program.length).getValues()[0].map(_cell);
   sheet.getRange(row, 9).setValue(status);
+  const baru = lama.slice(); baru[8] = status;
+  _notifProgram(baru, lama);
   sheet.getRange(row, 12).setValue(Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm'));
   return getData();
 }
@@ -845,7 +856,10 @@ function simpanCatatan(payload, kode) {
     String(data.idProgram || '').trim()
   ];
   let row = data.id ? _findRow(SHEETS.catatan, data.id) : -1;
-  if (row < 0) row = sheet.getLastRow() + 1;
+  if (row < 0) {
+    row = sheet.getLastRow() + 1;
+    _antriNotif('info', '🗒️ Catatan pertemuan baru', baris[2] + (baris[4] ? ' · dicatat ' + baris[4] : ''), './#catatan', 'catatan');
+  }
   sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
   sheet.getRange(row, 2).setNumberFormat('@');
   return getData();
@@ -884,9 +898,15 @@ function simpanForm(payload, kode) {
     data.id || _newId('FM'), judul, String(data.deskripsi || '').slice(0, 2000), JSON.stringify(soal),
     data.status === 'Tutup' ? 'Tutup' : 'Buka', String(data.tenggat || ''), dibuat
   ];
+  const lamaStatus = row > 0 ? String(sheet.getRange(row, 5).getValue()).trim() : '';
   if (row < 0) row = sheet.getLastRow() + 1;
   sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
   sheet.getRange(row, 6, 1, 2).setNumberFormat('@');
+  if (baris[4] === 'Buka' && lamaStatus !== 'Buka') {
+    _antriNotif('form', '📝 Form baru: ' + judul,
+      (baris[5] ? 'Diisi sebelum ' + _tglIndo(baris[5]) + '. ' : '') + 'Yuk isi sekarang, cuma sebentar.',
+      './#form=' + baris[0], 'form-' + baris[0]);
+  }
   return getData();
 }
 
@@ -1019,7 +1039,10 @@ function simpanDokumentasi(payload) {
     data.tanggal || Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd')
   ];
   let row = data.id ? _findRow(SHEETS.dokumentasi, data.id) : -1;
-  if (row < 0) row = sheet.getLastRow() + 1;
+  if (row < 0) {
+    row = sheet.getLastRow() + 1;
+    _antriNotif('info', '📸 Dokumentasi baru', baris[2], './#dokumentasi', 'dokumentasi');
+  }
   sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
   sheet.getRange(row, 5).setNumberFormat('@');
   return getData();
@@ -1031,4 +1054,412 @@ function hapusDokumentasi(id, kode) {
   const row = _findRow(SHEETS.dokumentasi, id);
   if (row > 0) _sheet(SHEETS.dokumentasi).deleteRow(row);
   return getData();
+}
+
+/* ============================ NOTIFIKASI ============================ */
+/*
+ * Notif ke HP lewat Firebase Cloud Messaging (project Firebase yang sama dengan Razara).
+ * Setup sekali:
+ * 1. Script Properties > tambah FCM_SA = isi JSON service account Firebase
+ *    (salin persis dari Script Properties project Razara). JANGAN taruh di GitHub.
+ * 2. Jalankan pasangPemicu() sekali dari editor, izinkan aksesnya.
+ * 3. Deploy > Manage deployments > edit > New version.
+ *
+ * Kategori: kegiatan (alarm acara), form (form baru & tenggat),
+ *           info (program baru, status, jadwal berubah, catatan, dokumentasi), adzan.
+ */
+
+const KATEGORI_NOTIF = ['kegiatan', 'form', 'info', 'adzan'];
+const KOTA_ADZAN = {
+  'Jakarta': 'Asia/Jakarta', 'Bogor': 'Asia/Jakarta', 'Depok': 'Asia/Jakarta',
+  'Tangerang': 'Asia/Jakarta', 'Bekasi': 'Asia/Jakarta', 'Bandung': 'Asia/Jakarta',
+  'Mataram': 'Asia/Makassar'
+};
+const ZONA_LABEL = { 'Asia/Jakarta': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
+const NAMA_SHOLAT = [['Fajr', 'Subuh'], ['Dhuhr', 'Dzuhur'], ['Asr', 'Ashar'], ['Maghrib', 'Maghrib'], ['Isha', 'Isya']];
+const ZONA_ACARA = 'Asia/Jakarta';   // jam acara di sheet dianggap WIB
+const JAM_PENGINGAT_BESOK = '19:00'; // pengingat H-1
+const JAM_PAGI = '07:00';            // pengingat hari-H kalau jam acara nggak diisi
+const KUNCI_TOKEN = 'notif_token_v1';
+
+function _prop() { return PropertiesService.getScriptProperties(); }
+
+function _tglIndo(s) {
+  const p = String(s || '').split('-');
+  if (p.length !== 3) return String(s || '');
+  const b = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return Number(p[2]) + ' ' + b[Number(p[1]) - 1] + ' ' + p[0];
+}
+
+function _jamAcara(waktu) {
+  const m = String(waktu || '').match(/(\d{1,2})[.:](\d{2})/);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return '';
+  return ('0' + Number(m[1])).slice(-2) + ':' + m[2];
+}
+
+/* ---------- daftar HP penerima ---------- */
+
+function daftarNotif(payload) {
+  const d = typeof payload === 'string' ? JSON.parse(payload) : (payload || {});
+  const token = String(d.token || '').trim();
+  if (!/^[\w:.-]{20,400}$/.test(token)) throw new Error('Token notif tidak valid.');
+  const kota = KOTA_ADZAN[d.kota] ? d.kota : 'Jakarta';
+  const kat = (Array.isArray(d.kategori) ? d.kategori : KATEGORI_NOTIF)
+    .filter(function (k) { return KATEGORI_NOTIF.indexOf(k) > -1; });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = _sheet(SHEETS.notif);
+    if (d.old && d.old !== token) {
+      const r0 = _findRow(SHEETS.notif, d.old);
+      if (r0 > 0) sheet.deleteRow(r0);
+    }
+    const baris = [token, kota, kat.join(','), Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm')];
+    let row = _findRow(SHEETS.notif, token);
+    if (row < 0) row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
+  } finally {
+    lock.releaseLock();
+  }
+  CacheService.getScriptCache().remove(KUNCI_TOKEN);
+  return { ok: true, kota: kota, kategori: kat };
+}
+
+function hapusNotif(token) {
+  const row = _findRow(SHEETS.notif, String(token || ''));
+  if (row > 0) _sheet(SHEETS.notif).deleteRow(row);
+  CacheService.getScriptCache().remove(KUNCI_TOKEN);
+  return { ok: true };
+}
+
+function tesNotif(token) {
+  token = String(token || '').trim();
+  if (_findRow(SHEETS.notif, token) < 0) throw new Error('HP ini belum terdaftar buat notif.');
+  if (!_prop().getProperty('FCM_SA')) throw new Error('FCM_SA belum diisi di Script Properties.');
+  const hasil = _kirimFcm([{ token: token }], [{
+    kat: 'info', judul: '🔔 Notifikasi nyala!',
+    isi: 'Info kegiatan, form, dan waktu adzan bakal muncul di sini.', url: './', tag: 'tes', ttl: 600
+  }]);
+  if (!hasil.terkirim) throw new Error('Notif gagal dikirim' + (hasil.galat ? ': ' + hasil.galat : '.'));
+  return { ok: true };
+}
+
+function _daftarToken() {
+  const c = CacheService.getScriptCache();
+  const ada = c.get(KUNCI_TOKEN);
+  if (ada) return JSON.parse(ada);
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.notif);
+  let list = [];
+  if (sheet && sheet.getLastRow() > 1) {
+    list = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getValues()
+      .filter(function (r) { return String(r[0]).trim(); })
+      .map(function (r) {
+        return { token: String(r[0]).trim(), kota: String(r[1]).trim() || 'Jakarta',
+          kat: String(r[2]).split(',').map(function (k) { return k.trim(); }).filter(Boolean) };
+      });
+  }
+  try { c.put(KUNCI_TOKEN, JSON.stringify(list), 21600); } catch (e) {}
+  return list;
+}
+
+/* ---------- antrian: simpan data tetap cepat, notif dikirim pemicu tiap menit ---------- */
+
+function _antriNotif(kat, judul, isi, url, tag) {
+  try {
+    if (!_prop().getProperty('FCM_SA')) return;
+    const lock = LockService.getScriptLock();
+    const sudah = lock.hasLock();
+    if (!sudah && !lock.tryLock(5000)) return;
+    try {
+      const p = _prop();
+      let q = [];
+      try { q = JSON.parse(p.getProperty('ANTRIAN_NOTIF') || '[]'); } catch (e) { q = []; }
+      // notif dengan tag sama yang belum kekirim cukup satu (yang terbaru)
+      q = q.filter(function (x) { return x.tag !== tag; });
+      q.push({ kat: kat, judul: String(judul).slice(0, 90), isi: String(isi || '').slice(0, 220),
+        url: url || './', tag: tag || kat, ttl: 86400 });
+      p.setProperty('ANTRIAN_NOTIF', JSON.stringify(q.slice(-20)));
+    } finally {
+      if (!sudah) lock.releaseLock();
+    }
+  } catch (e) { /* notif cuma pelengkap, jangan bikin simpan data gagal */ }
+}
+
+function _notifProgram(baru, lama) {
+  const id = baru[0], nama = baru[1] || 'Program';
+  const url = './#program=' + id;
+  const kapan = [baru[3] ? _tglIndo(baru[3]) : '', baru[5], baru[6]].filter(Boolean).join(' · ');
+  if (!lama) {
+    _antriNotif('info', '📌 Program baru: ' + nama, kapan || 'Cek detailnya di dashboard.', url, 'prog-' + id);
+    return;
+  }
+  if (lama[8] !== baru[8]) {
+    const teks = { Persiapan: 'mulai persiapan', Berjalan: 'sedang berjalan', Selesai: 'sudah selesai', Batal: 'dibatalkan', Rencana: 'kembali jadi rencana' };
+    _antriNotif('info', (baru[8] === 'Batal' ? '⚠️ ' : '📣 ') + nama + ' ' + (teks[baru[8]] || ('jadi ' + baru[8])),
+      kapan || 'Cek detailnya di dashboard.', url, 'prog-' + id);
+    return;
+  }
+  if (lama[3] !== baru[3] || lama[4] !== baru[4] || lama[5] !== baru[5] || lama[6] !== baru[6]) {
+    _antriNotif('info', '🗓️ Jadwal ' + nama + ' berubah', kapan || 'Cek jadwal terbarunya di dashboard.', url, 'prog-' + id);
+  }
+}
+
+/* ---------- pemicu ---------- */
+
+function pasangPemicu() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'tiapMenit') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('tiapMenit').timeBased().everyMinutes(1).create();
+  return 'Pemicu notif terpasang (tiap 1 menit).';
+}
+
+function copotPemicu() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'tiapMenit') ScriptApp.deleteTrigger(t);
+  });
+}
+
+function tiapMenit() {
+  const p = _prop();
+  if (!p.getProperty('FCM_SA')) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return;
+  try {
+    const sekarang = new Date();
+    let antri = [];
+    try { antri = JSON.parse(p.getProperty('ANTRIAN_NOTIF') || '[]'); } catch (e) { antri = []; }
+    if (antri.length) p.deleteProperty('ANTRIAN_NOTIF');
+
+    const daftar = _daftarToken();
+    if (!daftar.length) return;
+
+    let terkirim = {};
+    try { terkirim = JSON.parse(p.getProperty('NOTIF_TERKIRIM') || '{}'); } catch (e) { terkirim = {}; }
+    const awal = JSON.stringify(terkirim);
+    const pesan = antri.slice();
+
+    _cekAdzan(daftar, pesan, terkirim, sekarang);
+    // baca sheet cukup tiap 5 menit biar hemat kuota pemicu
+    if (sekarang.getMinutes() % 5 === 0 || antri.length) {
+      _cekKegiatan(pesan, terkirim, sekarang);
+      _cekTenggatForm(pesan, terkirim, sekarang);
+    }
+
+    if (pesan.length) _kirimFcm(daftar, pesan);
+
+    // buang catatan "sudah dikirim" yang lebih dari 3 hari
+    const batas = Utilities.formatDate(new Date(sekarang.getTime() - 3 * 864e5), ZONA_ACARA, 'yyyy-MM-dd');
+    Object.keys(terkirim).forEach(function (k) { if (terkirim[k] < batas) delete terkirim[k]; });
+    if (JSON.stringify(terkirim) !== awal) p.setProperty('NOTIF_TERKIRIM', JSON.stringify(terkirim));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// true kalau waktu target sudah lewat tapi belum lebih dari `jendela` menit
+function _waktunya(target, sekarang, jendela) {
+  const sel = sekarang.getTime() - target.getTime();
+  return sel >= 0 && sel < (jendela || 40) * 60000;
+}
+
+function _tandai(terkirim, kunci, sekarang) {
+  if (terkirim[kunci]) return false;
+  terkirim[kunci] = Utilities.formatDate(sekarang, ZONA_ACARA, 'yyyy-MM-dd');
+  return true;
+}
+
+function _offset(zona, tanggal) {
+  // "+07:00" dari zona waktu
+  const z = Utilities.formatDate(new Date(tanggal + 'T12:00:00Z'), zona, 'Z'); // +0700
+  return z.slice(0, 3) + ':' + z.slice(3);
+}
+
+function _jadiTanggal(tgl, jam, zona) {
+  return new Date(tgl + 'T' + jam + ':00' + _offset(zona, tgl));
+}
+
+/* ---------- adzan ---------- */
+
+function _jadwalSholat(kota, tgl) {
+  const p = _prop();
+  const kunci = 'ADZAN_' + kota;
+  try {
+    const ada = JSON.parse(p.getProperty(kunci) || 'null');
+    if (ada && ada.d === tgl) return ada.t;
+  } catch (e) {}
+  // jangan nembak API tiap menit kalau lagi gagal
+  const c = CacheService.getScriptCache();
+  if (c.get('adzan_gagal_' + kota)) return null;
+  try {
+    const bagi = tgl.split('-');
+    const url = 'https://api.aladhan.com/v1/timingsByCity/' + bagi[2] + '-' + bagi[1] + '-' + bagi[0] +
+      '?city=' + encodeURIComponent(kota) + '&country=Indonesia&method=20';
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    const j = JSON.parse(res.getContentText());
+    const t = {};
+    NAMA_SHOLAT.forEach(function (n) {
+      const m = String((j.data && j.data.timings && j.data.timings[n[0]]) || '').match(/(\d{1,2}):(\d{2})/);
+      if (m) t[n[1]] = ('0' + m[1]).slice(-2) + ':' + m[2];
+    });
+    if (Object.keys(t).length < 5) throw new Error('jadwal kurang');
+    p.setProperty(kunci, JSON.stringify({ d: tgl, t: t }));
+    return t;
+  } catch (e) {
+    c.put('adzan_gagal_' + kota, '1', 600);
+    return null;
+  }
+}
+
+function _cekAdzan(daftar, pesan, terkirim, sekarang) {
+  const kotaAktif = {};
+  daftar.forEach(function (d) { if (d.kat.indexOf('adzan') > -1) kotaAktif[d.kota] = 1; });
+  Object.keys(kotaAktif).forEach(function (kota) {
+    const zona = KOTA_ADZAN[kota] || 'Asia/Jakarta';
+    const tgl = Utilities.formatDate(sekarang, zona, 'yyyy-MM-dd');
+    const jadwal = _jadwalSholat(kota, tgl);
+    if (!jadwal) return;
+    Object.keys(jadwal).forEach(function (nama) {
+      const target = _jadiTanggal(tgl, jadwal[nama], zona);
+      if (!_waktunya(target, sekarang, 10)) return;
+      if (!_tandai(terkirim, 'a|' + kota + '|' + tgl + '|' + nama, sekarang)) return;
+      pesan.push({
+        kat: 'adzan', kota: kota, judul: '🕌 Waktu ' + nama + ' telah tiba',
+        isi: nama + ' ' + jadwal[nama] + ' ' + (ZONA_LABEL[zona] || '') + ' · ' + kota + ' dan sekitarnya. Yuk sholat dulu.',
+        url: './', tag: 'adzan', ttl: 1200
+      });
+    });
+  });
+}
+
+/* ---------- alarm kegiatan ---------- */
+
+function _cekKegiatan(pesan, terkirim, sekarang) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.program);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.Program.length).getValues();
+  const besok = Utilities.formatDate(new Date(sekarang.getTime() + 864e5), ZONA_ACARA, 'yyyy-MM-dd');
+  const hariIni = Utilities.formatDate(sekarang, ZONA_ACARA, 'yyyy-MM-dd');
+  rows.forEach(function (r) {
+    const id = _cell(r[0]), nama = _cell(r[1]), mulai = _cell(r[3]), status = _cell(r[8]);
+    if (!id || !nama || !/^\d{4}-\d{2}-\d{2}$/.test(mulai)) return;
+    if (status === 'Selesai' || status === 'Batal') return;
+    const jam = _jamAcara(r[5]), lokasi = _cell(r[6]);
+    const url = './#program=' + id;
+
+    if (mulai === besok) {
+      const t = _jadiTanggal(hariIni, JAM_PENGINGAT_BESOK, ZONA_ACARA);
+      if (_waktunya(t, sekarang) && _tandai(terkirim, 'k1|' + id + '|' + mulai, sekarang)) {
+        pesan.push({ kat: 'kegiatan', judul: '⏰ Besok: ' + nama,
+          isi: [jam ? 'Mulai ' + jam + ' WIB' : _tglIndo(mulai), lokasi].filter(Boolean).join(' · ') + '. Jangan lupa ya!',
+          url: url, tag: 'acara-' + id, ttl: 43200 });
+      }
+    }
+    if (mulai === hariIni) {
+      if (jam) {
+        const t = new Date(_jadiTanggal(mulai, jam, ZONA_ACARA).getTime() - 3600000);
+        if (_waktunya(t, sekarang) && _tandai(terkirim, 'k0|' + id + '|' + mulai, sekarang)) {
+          pesan.push({ kat: 'kegiatan', judul: '⏰ 1 jam lagi: ' + nama,
+            isi: ['Mulai ' + jam + ' WIB', lokasi].filter(Boolean).join(' · ') + '. Siap-siap berangkat ya!',
+            url: url, tag: 'acara-' + id, ttl: 3600 });
+        }
+      } else {
+        const t = _jadiTanggal(mulai, JAM_PAGI, ZONA_ACARA);
+        if (_waktunya(t, sekarang) && _tandai(terkirim, 'k0|' + id + '|' + mulai, sekarang)) {
+          pesan.push({ kat: 'kegiatan', judul: '📅 Hari ini: ' + nama,
+            isi: (lokasi ? lokasi + '. ' : '') + 'Cek rundown dan persiapannya di dashboard.',
+            url: url, tag: 'acara-' + id, ttl: 21600 });
+        }
+      }
+    }
+  });
+}
+
+function _cekTenggatForm(pesan, terkirim, sekarang) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.form);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.Form.length).getValues();
+  const hariIni = Utilities.formatDate(sekarang, ZONA_ACARA, 'yyyy-MM-dd');
+  const besok = Utilities.formatDate(new Date(sekarang.getTime() + 864e5), ZONA_ACARA, 'yyyy-MM-dd');
+  const t = _jadiTanggal(hariIni, JAM_PENGINGAT_BESOK, ZONA_ACARA);
+  if (!_waktunya(t, sekarang)) return;
+  rows.forEach(function (r) {
+    const id = _cell(r[0]), judul = _cell(r[1]), status = _cell(r[4]), tenggat = _cell(r[5]);
+    if (!id || status === 'Tutup' || tenggat !== besok) return;
+    if (!_tandai(terkirim, 'f1|' + id + '|' + tenggat, sekarang)) return;
+    pesan.push({ kat: 'form', judul: '📝 Form "' + judul + '" ditutup besok',
+      isi: 'Belum isi? Yuk isi sekarang. Kalau sudah, abaikan aja.', url: './#form=' + id, tag: 'form-' + id, ttl: 43200 });
+  });
+}
+
+/* ---------- kirim ke Firebase ---------- */
+
+function _b64url(x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); }
+
+function _aksesFcm(sa) {
+  const c = CacheService.getScriptCache();
+  const ada = c.get('fcm_akses');
+  if (ada) return ada;
+  const now = Math.floor(Date.now() / 1000);
+  const kepala = _b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const klaim = _b64url(JSON.stringify({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600
+  }));
+  const ttd = _b64url(Utilities.computeRsaSha256Signature(kepala + '.' + klaim, sa.private_key));
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: kepala + '.' + klaim + '.' + ttd }
+  });
+  const j = JSON.parse(res.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Gagal login ke Firebase: ' + (j.error_description || j.error || res.getResponseCode()));
+  c.put('fcm_akses', j.access_token, 3000);
+  return j.access_token;
+}
+
+/**
+ * Kirim tiap pesan ke HP yang nyalain kategorinya (adzan: cuma HP dengan kota yang sama).
+ * Token yang sudah mati (aplikasi dihapus / izin dicabut) otomatis dibuang.
+ */
+function _kirimFcm(daftar, pesan) {
+  let sa;
+  try { sa = JSON.parse(_prop().getProperty('FCM_SA') || ''); } catch (e) { return { terkirim: 0, galat: 'FCM_SA bukan JSON yang benar' }; }
+  const akses = _aksesFcm(sa);
+  const url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
+  const req = [], tujuan = [];
+  pesan.forEach(function (m) {
+    daftar.forEach(function (d) {
+      if (d.kat && m.kat && d.kat.indexOf(m.kat) === -1) return;
+      if (m.kota && d.kota !== m.kota) return;
+      tujuan.push(d.token);
+      req.push({
+        url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + akses },
+        payload: JSON.stringify({ message: {
+          token: d.token,
+          data: { title: m.judul, body: m.isi || '', url: m.url || './', tag: m.tag || m.kat || 'info', kat: m.kat || '' },
+          webpush: { headers: { Urgency: 'high', TTL: String(m.ttl || 86400) } }
+        } })
+      });
+    });
+  });
+  let ok = 0, galat = '';
+  const mati = {};
+  for (let i = 0; i < req.length; i += 50) {
+    const hasil = UrlFetchApp.fetchAll(req.slice(i, i + 50));
+    hasil.forEach(function (res, k) {
+      const kode = res.getResponseCode();
+      if (kode === 200) { ok++; return; }
+      const teks = res.getContentText() || '';
+      galat = galat || (kode + ' ' + teks.slice(0, 160));
+      if (kode === 404 || /UNREGISTERED|SENDER_ID_MISMATCH|registration token is not a valid/i.test(teks)) mati[tujuan[i + k]] = 1;
+    });
+  }
+  const buang = Object.keys(mati);
+  if (buang.length) {
+    const sheet = _sheet(SHEETS.notif);
+    buang.forEach(function (t) { const r = _findRow(SHEETS.notif, t); if (r > 0) sheet.deleteRow(r); });
+    CacheService.getScriptCache().remove(KUNCI_TOKEN);
+  }
+  return { terkirim: ok, galat: galat, dibuang: buang.length };
 }

@@ -47,3 +47,18 @@ dan hanya bisa dilihat pengurus (rekap + download CSV). Sheet `Form` dan `Jawaba
 
 Notifikasi email tiap ada jawaban: isi Script Properties `EMAIL_NOTIF` dengan alamat tujuan, lalu jalankan
 fungsi `tesEmailNotif` sekali dari editor Apps Script untuk memberi izin kirim email.
+
+## Notifikasi (alarm kegiatan, form, info, adzan)
+
+Notif dikirim lewat Firebase Cloud Messaging (project Firebase yang sama dengan Razara).
+
+1. Apps Script > Project Settings > Script Properties: tambah `FCM_SA` berisi JSON
+   service account Firebase (salin dari Script Properties project Razara). Jangan taruh di GitHub.
+2. Paste `Code.gs` terbaru, lalu jalankan `pasangPemicu` sekali dari editor dan izinkan aksesnya.
+3. Deploy > Manage deployments > edit > New version.
+4. Tiap anggota buka dashboard > Lainnya > Notifikasi > Nyalakan.
+   Di iPhone, pasang dulu ke Layar Utama lewat Safari.
+
+Jadwal: info/form dikirim paling lambat 1 menit setelah disimpan; alarm kegiatan H-1 jam 19.00 WIB
+dan 1 jam sebelum mulai (jam 07.00 kalau jam acara kosong); pengingat form H-1 jam 19.00;
+adzan sesuai kota (jadwal Kemenag dari aladhan.com). Daftar HP tersimpan di sheet `Notif`.

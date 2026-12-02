@@ -615,6 +615,20 @@
   .install-card b{display:block;font-size:14px;}
   .install-card span{font-size:12.5px;color:var(--muted);}
   .prog-grid{display:flex;flex-direction:column;}
+  @media(min-width:1000px){.install-card.notif-card{display:flex;}}
+  .install-card.notif-card[hidden]{display:none;}
+  .dlg .opsi-n{display:flex;flex-direction:column;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .dlg .opsi-n label{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;}
+  .dlg .opsi-n label:first-child{border-top:none;}
+  .dlg .opsi-n input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--primary);flex-shrink:0;}
+  .dlg .opsi-n b{display:block;font-size:14px;}
+  .dlg .opsi-n small{display:block;font-size:12px;color:var(--muted);line-height:1.35;}
+  .dlg .kota-n{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13.5px;}
+  .dlg .kota-n select{flex:1;min-width:0;}
+  .dlg .st-n{font-size:13px;border-radius:10px;padding:9px 11px;margin:0 0 12px;background:#EEF4F7;color:var(--ink);}
+  .dlg .st-n.on{background:#D9F2E2;color:#1B6B3C;}
+  .dlg .st-n.mati{background:#FBE7E4;color:#8A2A1D;}
+  .dlg .aksi.n3{flex-wrap:wrap;}
 
   @media(max-width:639px){
     .summary{grid-template-columns:repeat(4,1fr);}
@@ -670,6 +684,7 @@
   <nav class="sidenav" id="sidenav"></nav>
   <div class="side-foot">
     <button class="key-btn side-key" id="keyBtn2" onclick="toggleKode()">Mode pengurus</button>
+    <button class="install-btn" id="notifSide" onclick="bukaNotif()">Notifikasi</button>
     <button class="install-btn" id="installSide" hidden onclick="pasangApp()">Install aplikasi</button>
   </div>
 </aside>
@@ -689,6 +704,11 @@
   <div id="app" hidden>
     <section class="page" id="page-program">
       <div id="formNotice"></div>
+      <div class="install-card notif-card" id="notifCard" hidden>
+        <div><b>Nyalakan notifikasi</b><span>Alarm kegiatan, form baru, dan waktu adzan.</span></div>
+        <button class="btn sm" onclick="bukaNotif()">Nyalakan</button>
+        <button class="x" onclick="tutupKartuNotif()" aria-label="Tutup">&times;</button>
+      </div>
       <div class="install-card" id="installCard" hidden>
         <div><b>Pasang sebagai aplikasi</b><span>Buka dashboard langsung dari layar utama HP.</span></div>
         <button class="btn sm" onclick="pasangApp()">Install</button>
@@ -1099,6 +1119,19 @@ function bukaDariLink(){
     else { setelahMasuk = buka; toggleKode(); }
     return;
   }
+  var pg = (location.hash || '').match(/^#program=([A-Za-z0-9_-]+)/);
+  if(pg){
+    history.replaceState(null, '', location.pathname + location.search);
+    if(TAB !== 'program') pindah('program');
+    bukaDetail(pg[1]);
+    return;
+  }
+  var hl = (location.hash || '').match(/^#(catatan|dokumentasi|keuangan|profil|pengurus)$/);
+  if(hl){
+    history.replaceState(null, '', location.pathname + location.search);
+    pindah(hl[1]);
+    return;
+  }
   var m = (location.hash || '').match(/form=([A-Za-z0-9_-]+)/);
   if(!m) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -1305,11 +1338,13 @@ function bukaLainnya(){
       '<span class="tx">Kelola anggota</span><span class="pan">&#8250;</span></button>'
     : '<button class="menu-i emas" onclick="tutup(\'lainnya\');toggleKode()">' + ik('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') +
       '<span class="tx">Masuk sebagai pengurus<small>Buat nambah dan ngedit data</small></span><span class="pan">&#8250;</span></button>';
+  akun += '<button class="menu-i" onclick="tutup(\'lainnya\');bukaNotif()">' + ik('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') +
+    '<span class="tx">Notifikasi<small>' + (notifNyala() ? 'Nyala' : 'Belum dinyalakan') + '</small></span><span class="pan">&#8250;</span></button>';
   if(promptInstall) akun += '<button class="menu-i" onclick="tutup(\'lainnya\');pasangApp()">' + ik('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') +
     '<span class="tx">Install aplikasi</span><span class="pan">&#8250;</span></button>';
   document.getElementById('lainnyaIsi').innerHTML =
     '<p class="menu-h">Menu</p><div class="menu-g">' + item('profil', 'Profil mentoring') + item('pengurus', 'Susunan pengurus') +
-    item('catatan', 'Catatan pertemuan') + item('dokumentasi', 'Dokumentasi') + '</div><p class="menu-h">Akun</p><div class="menu-g">' + akun + '</div>';
+    item('catatan', 'Catatan pertemuan') + item('dokumentasi', 'Dokumentasi') + '</div><p class="menu-h">Akun &amp; aplikasi</p><div class="menu-g">' + akun + '</div>';
   document.getElementById('lainnya').hidden = false;
 }
 function pindah(id){
@@ -2555,6 +2590,163 @@ function unduhJawaban(id){
   a.download = f.Judul.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.csv';
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+
+/* ---------------- notifikasi (Firebase Cloud Messaging) ---------------- */
+// Config Firebase & VAPID memang publik (aman ditaruh di sini). Kunci rahasianya cuma di Apps Script.
+var FIREBASE = {
+  apiKey: 'AIzaSyDNHCI7mBlFDTzn6ir8_z8lKBieE8WTNjE',
+  authDomain: 'app-razara.firebaseapp.com',
+  projectId: 'app-razara',
+  messagingSenderId: '829840442733',
+  appId: '1:829840442733:web:b94b0376826beb4b68c664'
+};
+var VAPID = 'BPeNgTZVWvQ5Ho0t_Sw71EcfWVCZrjbAjU49STds2KhYFvfm4lk7rRexjIdqqCuUEKcz2bVDpMIhVdIYGu_J86A';
+var FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+var KAT_NOTIF = [
+  ['kegiatan', 'Alarm kegiatan', 'Sehari sebelumnya jam 7 malam, dan 1 jam sebelum acara mulai'],
+  ['form', 'Form', 'Ada form baru, dan pengingat sehari sebelum ditutup'],
+  ['info', 'Info program', 'Program baru, status atau jadwal berubah, catatan dan dokumentasi baru'],
+  ['adzan', 'Waktu adzan', 'Pengingat tiap masuk waktu sholat lima waktu']
+];
+var KOTA_NOTIF = ['Jakarta', 'Bogor', 'Depok', 'Tangerang', 'Bekasi', 'Bandung', 'Mataram'];
+
+function setNotif(){ try { return JSON.parse(localStorage.getItem('ai_notif')) || null; } catch(e){ return null; } }
+function simpanSetNotif(s){ try { localStorage.setItem('ai_notif', JSON.stringify(s)); } catch(e){} }
+function dukungNotif(){
+  return !!window.isSecureContext && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
+}
+function diIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function notifNyala(){
+  var s = setNotif();
+  return !!(s && s.on && s.token && dukungNotif() && Notification.permission === 'granted');
+}
+function muatSkrip(src){
+  return new Promise(function(ok, gagal){
+    var sc = document.createElement('script'); sc.src = src; sc.onload = ok;
+    sc.onerror = function(){ gagal(new Error('Gagal memuat Firebase. Cek internet.')); };
+    document.head.appendChild(sc);
+  });
+}
+function ambilToken(){
+  var siap = (window.firebase && firebase.messaging) ? Promise.resolve()
+    : muatSkrip(FB_SDK + 'firebase-app-compat.js').then(function(){ return muatSkrip(FB_SDK + 'firebase-messaging-compat.js'); });
+  return siap.then(function(){
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE);
+    return navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; });
+  }).then(function(reg){
+    return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+  }).then(function(token){
+    if(!token) throw new Error('HP ini belum bisa nerima notif.');
+    return token;
+  });
+}
+function daftarkanNotif(s){
+  var lama = setNotif();
+  return ambilToken().then(function(token){
+    return panggil('daftarNotif', [{ token: token, old: (lama && lama.token && lama.token !== token) ? lama.token : '',
+      kota: s.kota, kategori: s.kat }]).then(function(){
+      s.token = token; s.on = true; s.at = Date.now(); simpanSetNotif(s); return s;
+    });
+  });
+}
+function tampilKartuNotif(){
+  var el = document.getElementById('notifCard'); if(!el) return;
+  var tutup = false;
+  try { tutup = localStorage.getItem('ai_notif_tutup') === '1'; } catch(e){}
+  var bisa = dukungNotif() ? Notification.permission !== 'denied' : diIOS();
+  el.hidden = tutup || !bisa || notifNyala();
+  var sb = document.getElementById('notifSide');
+  if(sb) sb.textContent = notifNyala() ? 'Notifikasi: nyala' : 'Nyalakan notifikasi';
+}
+function tutupKartuNotif(){
+  try { localStorage.setItem('ai_notif_tutup', '1'); } catch(e){}
+  tampilKartuNotif();
+}
+function bukaNotif(){
+  var s = setNotif() || {};
+  var kat = Array.isArray(s.kat) ? s.kat : KAT_NOTIF.map(function(k){ return k[0]; });
+  var kota = s.kota || 'Jakarta';
+  var nyala = notifNyala();
+  var st, bisa = true;
+  if(!dukungNotif()){
+    bisa = false;
+    st = diIOS() ? '<div class="st-n mati">Di iPhone, notif cuma jalan dari aplikasi yang sudah dipasang. Tekan tombol Bagikan di Safari, pilih <b>Tambah ke Layar Utama</b>, lalu buka dashboard dari ikon itu dan nyalakan di sini.</div>'
+      : '<div class="st-n mati">Browser ini belum mendukung notifikasi. Coba buka pakai Chrome.</div>';
+  } else if(Notification.permission === 'denied'){
+    bisa = false;
+    st = '<div class="st-n mati">Izin notifikasi diblokir. Buka setelan aplikasi atau situs ini, izinkan <b>Notifikasi</b>, lalu balik ke sini.</div>';
+  } else {
+    st = nyala ? '<div class="st-n on">Notifikasi nyala di HP ini.</div>'
+      : '<div class="st-n">Pilih notif yang mau kamu terima, lalu tekan Nyalakan.</div>';
+  }
+  bukaDlg('<h3 id="dlgJudul">Notifikasi</h3>' + st +
+    '<div class="opsi-n">' + KAT_NOTIF.map(function(k){
+      return '<label><input type="checkbox" value="' + k[0] + '"' + (kat.indexOf(k[0]) > -1 ? ' checked' : '') + (bisa ? '' : ' disabled') + '>' +
+        '<span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></label>';
+    }).join('') + '</div>' +
+    '<div class="kota-n"><label for="kotaN">Kota buat jadwal adzan</label><select id="kotaN"' + (bisa ? '' : ' disabled') + '>' +
+      KOTA_NOTIF.map(function(k){ return '<option' + (k === kota ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></div>' +
+    '<p class="salah" id="notifSalah"></p>' +
+    '<div class="aksi n3">' +
+      (nyala ? '<button class="btn ghost" id="notifMati">Matikan</button><button class="btn ghost" id="notifTes">Kirim tes</button>' +
+        '<button class="btn" id="notifOk">Simpan</button>'
+      : '<button class="btn ghost" onclick="tutupDlg()">Nanti</button>' + (bisa ? '<button class="btn" id="notifOk">Nyalakan</button>' : '')) +
+    '</div>', 'notifOk');
+  var ok = document.getElementById('notifOk');
+  var salah = function(t){ var e = document.getElementById('notifSalah'); if(e) e.textContent = t; };
+  var pilihan = function(){
+    return { kat: [].slice.call(document.querySelectorAll('.opsi-n input:checked')).map(function(i){ return i.value; }),
+      kota: document.getElementById('kotaN').value };
+  };
+  if(ok) ok.onclick = function(){
+    var baru = pilihan();
+    if(!baru.kat.length){ salah('Pilih minimal satu jenis notif.'); return; }
+    ok.disabled = true; ok.textContent = 'Menyiapkan...'; salah('');
+    var izin = Notification.permission === 'granted' ? Promise.resolve('granted') : Notification.requestPermission();
+    Promise.resolve(izin).then(function(p){
+      if(p !== 'granted') throw new Error('Izin notifikasi belum diberikan.');
+      return daftarkanNotif(baru);
+    }).then(function(){
+      tutupDlg(); tampilKartuNotif();
+      toast(nyala ? 'Setelan notifikasi disimpan' : 'Notifikasi nyala');
+      if(!nyala) panggil('tesNotif', [setNotif().token]).catch(function(){});
+    }).catch(function(e){
+      ok.disabled = false; ok.textContent = nyala ? 'Simpan' : 'Nyalakan';
+      salah((e && e.message) || 'Gagal menyalakan notifikasi.');
+    });
+  };
+  var tes = document.getElementById('notifTes');
+  if(tes) tes.onclick = function(){
+    tes.disabled = true; salah('');
+    panggil('tesNotif', [setNotif().token]).then(function(){
+      toast('Notif tes dikirim, cek bar notifikasi'); tes.disabled = false;
+    }).catch(function(e){ tes.disabled = false; salah((e && e.message) || 'Gagal kirim tes.'); });
+  };
+  var mati = document.getElementById('notifMati');
+  if(mati) mati.onclick = function(){
+    var x = setNotif() || {};
+    mati.disabled = true;
+    panggil('hapusNotif', [x.token || '']).catch(function(){}).then(function(){
+      x.on = false; simpanSetNotif(x);
+      tutupDlg(); tampilKartuNotif(); toast('Notifikasi dimatikan di HP ini');
+    });
+  };
+}
+// daftar ulang diam-diam tiap hari (alamat notif dari Chrome kadang ganti sendiri)
+function segarkanNotif(){
+  var s = setNotif();
+  if(!s || !s.on || !dukungNotif()) return;
+  if(Notification.permission !== 'granted'){ s.on = false; simpanSetNotif(s); tampilKartuNotif(); return; }
+  var paksa = Promise.resolve(false);
+  if(window.caches) paksa = caches.open('mentoring-meta').then(function(c){
+    return c.match('/__pushchg').then(function(r){ if(r){ c.delete('/__pushchg'); return true; } return false; });
+  }).catch(function(){ return false; });
+  paksa.then(function(ganti){
+    if(ganti || !s.at || Date.now() - s.at > 864e5) daftarkanNotif(s).catch(function(){});
+  });
+}
+tampilKartuNotif();
+setTimeout(segarkanNotif, 3000);
 
 /* ---------------- aplikasi (PWA) ---------------- */
 var promptInstall = null;
