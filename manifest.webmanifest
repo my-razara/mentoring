@@ -1,0 +1,17 @@
+{
+  "name": "Mentoring Ashabul Istiqomah",
+  "short_name": "Mentoring AI",
+  "description": "Dashboard program, jadwal, dan kas mentoring Ashabul Istiqomah.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "id",
+  "background_color": "#EAEFF3",
+  "theme_color": "#051D29",
+  "icons": [
+    { "src": "https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w192-h192-c", "sizes": "192x192", "type": "image/jpeg", "purpose": "any" },
+    { "src": "https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w512-h512-c", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

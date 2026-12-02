@@ -2,9 +2,14 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
 <title>Ashabul Istiqomah</title>
 <meta name="theme-color" content="#051d29">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mentoring AI">
 <link rel="icon" type="image/jpeg" href="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w192">
 <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,29 +31,84 @@
     font-size:16px; font-weight:500; line-height:1.55;
     -webkit-font-smoothing:auto; -webkit-text-size-adjust:100%; text-size-adjust:100%;
   }
-  .wrap{max-width:960px;margin:0 auto;padding:0 16px 130px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom));}
   button{font-family:inherit;cursor:pointer;}
   input,select,textarea{font-family:inherit;font-size:16px;max-width:100%;min-width:0;}
   :focus-visible{outline:2px solid var(--brass);outline-offset:2px;}
 
-  /* ---------- header ---------- */
-  .topbar{background:var(--primary-dark);color:#FFFFFF;padding:22px 0 26px;}
-  .topbar .wrap{padding-bottom:0;display:flex;align-items:flex-start;gap:12px;justify-content:space-between;}
-  .brand{display:flex;align-items:center;gap:12px;min-width:0;}
-  .brand-logo{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#fff;}
-  .brand h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.01em;line-height:1.2;}
-  .brand p{margin:3px 0 0;font-size:13.5px;font-weight:500;color:#A9C4D4;}
+  /* ---------- kerangka ---------- */
+  .shell{min-height:100vh;}
+  .sidebar{display:none;}
+  .brand-logo{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#fff;}
+
+  /* ---------- app bar (HP) ---------- */
+  .topbar{
+    background:var(--primary-dark);color:#fff;position:sticky;top:0;z-index:30;
+    padding-top:env(safe-area-inset-top);
+  }
+  .topbar .appbar{
+    max-width:1180px;margin:0 auto;padding:10px 16px 12px;
+    display:flex;align-items:center;gap:11px;
+  }
+  .topbar h1{margin:0;flex:1;min-width:0;font-size:18px;font-weight:800;letter-spacing:-0.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .key-btn{
     background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#FFFFFF;
-    border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;white-space:nowrap;
+    border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;white-space:nowrap;
   }
   .key-btn.on{background:#E0A82E;border-color:#E0A82E;color:#231A02;}
+  .topbar .key-btn{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .topbar .key-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .add-top{display:none;}
+  .page-title{display:none;}
+
+  /* ---------- sidebar (laptop) ---------- */
+  @media(min-width:1000px){
+    .shell{display:flex;}
+    .sidebar{
+      display:flex;flex-direction:column;width:244px;flex-shrink:0;
+      position:sticky;top:0;height:100vh;background:var(--primary-dark);color:#fff;padding:22px 16px;
+    }
+    .side-brand{display:flex;align-items:center;gap:11px;margin-bottom:26px;}
+    .side-brand .brand-logo{width:44px;height:44px;}
+    .side-brand b{display:block;font-size:15.5px;font-weight:800;line-height:1.2;}
+    .side-brand span{font-size:12px;color:#A9C4D4;}
+    .sidenav{display:flex;flex-direction:column;gap:3px;}
+    .sidenav button{
+      display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:10px;border:none;
+      background:none;color:#C3D6E0;font-size:14.5px;font-weight:600;text-align:left;
+    }
+    .sidenav button:hover{background:rgba(255,255,255,.07);color:#fff;}
+    .sidenav button.on{background:rgba(255,255,255,.13);color:#fff;}
+    .sidenav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;
+      stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+    .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:9px;}
+    .side-key{width:100%;border-radius:10px;padding:10px 12px;}
+    .install-btn{
+      width:100%;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;
+      border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;
+    }
+    .install-btn[hidden]{display:none;}
+    .content{flex:1;min-width:0;}
+    .topbar{background:transparent;color:var(--ink);position:static;padding-top:0;}
+    .topbar .appbar{padding:26px 28px 14px;}
+    .topbar .brand-logo,.topbar .key-btn{display:none;}
+    .topbar h1{font-size:25px;}
+    .add-top{
+      display:inline-block;background:var(--primary);color:#fff;border:none;border-radius:10px;
+      padding:10px 16px;font-size:14px;font-weight:700;
+    }
+    .add-top[hidden]{display:none;}
+    .wrap{padding:0 28px 40px;}
+    .tabbar,.fab{display:none !important;}
+    .toast{bottom:24px !important;}
+  }
 
   /* ---------- ringkasan ---------- */
   .summary{
     display:grid;grid-template-columns:repeat(2,1fr);
     background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    margin-top:-14px;overflow:hidden;
+    margin-top:14px;overflow:hidden;
   }
   .summary div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);}
   .summary div:nth-child(2n){border-right:none;}
@@ -131,10 +191,12 @@
   }
   .btn.cal svg{width:18px;height:18px;fill:none;stroke:var(--primary);stroke-width:2;flex-shrink:0;}
   .fab{
-    position:fixed;right:18px;bottom:76px;z-index:40;
-    background:var(--primary);color:#fff;border:none;border-radius:999px;
-    padding:14px 20px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(5,29,41,.3);
+    position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;
+    width:56px;height:56px;display:flex;align-items:center;justify-content:center;
+    background:var(--primary);color:#fff;border:none;border-radius:50%;
+    font-size:30px;font-weight:400;line-height:1;box-shadow:0 8px 20px rgba(5,29,41,.32);
   }
+  .fab[hidden]{display:none;}
 
   /* ---------- panel ---------- */
   .overlay{
@@ -245,7 +307,7 @@
   @keyframes sibuk{from{left:-35%;}to{left:100%;}}
   @media(prefers-reduced-motion:reduce){.sibuk i{animation:none;left:0;width:100%;opacity:.7;}}
   .toast{
-    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;
+    position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;
     background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;
     max-width:90vw;text-align:center;
   }
@@ -269,13 +331,17 @@
   .tabbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;}
   .tabbar button.on{color:var(--primary);}
+  .tabbar button.on svg{fill:#D3E5F0;}
+  .lbl-panjang{display:none;}
+  .sidenav .lbl-pendek{display:none;}
+  .sidenav .lbl-panjang{display:inline;}
   .page-title{margin:18px 0 12px;font-size:19px;font-weight:800;letter-spacing:-0.02em;}
   .stack{display:flex;flex-direction:column;gap:10px;}
 
   /* ---------- kalender ---------- */
   .kal{
     background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    padding:12px 14px 10px;margin-top:14px;max-width:430px;
+    padding:12px 14px 10px;margin-top:12px;
   }
   .kal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px;}
   .kal-head b{font-size:14.5px;font-weight:800;letter-spacing:-0.01em;}
@@ -381,22 +447,67 @@
   .dok .who a{display:block;font-size:14.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;}
   .dok .who span{font-size:12.5px;color:var(--muted);}
 
+  .kal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .kal-week .kal-cell{padding:5px 0 11px;border-radius:10px;font-size:15px;font-weight:800;font-family:inherit;line-height:1.3;}
+  .kal-week .kal-cell small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:1px;}
+  .kal-week .kal-cell.kini{background:var(--primary);color:#fff;box-shadow:none;}
+  .kal-week .kal-cell.kini small{color:#CFE2EE;}
+  .kal-week .kal-cell.kini .titik{background:#fff;}
+  .kal-head .mode{width:auto;padding:0 9px;font-size:12px;font-weight:700;}
+  .terdekat{display:none;}
+  .dekat{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:none;border:none;
+    border-top:1px solid var(--line);padding:9px 0;color:var(--ink);}
+  .dekat:first-of-type{border-top:none;padding-top:0;}
+  .dekat .tg{width:44px;flex-shrink:0;text-align:center;background:#E3EAEF;border-radius:9px;padding:5px 0;
+    font-weight:800;font-size:16px;line-height:1.1;}
+  .dekat .tg small{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;}
+  .dekat .tx{flex:1;min-width:0;}
+  .dekat .tx b{display:block;font-size:13.5px;font-weight:700;color:var(--ink);}
+  .dekat .tx small{font-size:12px;color:var(--muted);}
+  .install-card{
+    display:flex;align-items:center;gap:10px;margin-top:14px;background:#DCEAF2;
+    border:1px solid #B9D2E0;border-radius:var(--radius);padding:11px 12px 11px 14px;
+  }
+  .install-card[hidden]{display:none;}
+  .install-card div{flex:1;min-width:0;}
+  .install-card b{display:block;font-size:14px;}
+  .install-card span{font-size:12.5px;color:var(--muted);}
+  .prog-grid{display:flex;flex-direction:column;}
+
+  @media(max-width:639px){
+    .summary{grid-template-columns:repeat(4,1fr);}
+    .summary div{padding:9px 6px;text-align:center;border-bottom:none !important;border-right:1px solid var(--line) !important;}
+    .summary div:last-child{border-right:none !important;}
+    .summary b{font-size:21px;}
+    .summary span{font-size:11px;line-height:1.25;display:block;}
+  }
+
   /* ---------- responsif ---------- */
-  @media(min-width:820px){
-    .list{display:grid;grid-template-columns:1fr 1fr;align-items:start;}
+  @media(min-width:1000px){
+    .prog-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;margin-top:4px;}
+    .prog-side{order:2;position:sticky;top:18px;}
+    .prog-side .kal:first-child{margin-top:14px;}
+    .prog-main .tools{margin-top:14px;}
+    .prog-main{order:1;}
+    .terdekat{display:block;}
+    .install-card{display:none;}
+    .tools{flex-direction:row;align-items:center;flex-wrap:wrap;margin-top:0;}
+    .tools .search{flex:1 1 260px;}
+    .chips{flex:0 1 auto;}
+  }
+  @media(min-width:640px) and (max-width:999px){
+    .list{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
     .tools{flex-direction:row;align-items:center;flex-wrap:wrap;}
     .tools .search{flex:1 1 260px;}
     .chips{flex:0 1 auto;}
   }
   @media(max-width:480px){
     .wrap{padding-left:13px;padding-right:13px;}
-    .brand h1{font-size:20px;}
     .summary b{font-size:24px;}
     .row2{grid-template-columns:1fr;gap:0;}
     .inline-form .row3{grid-template-columns:1fr 1fr;}
     .inline-form .row3 select{grid-column:1 / -1;}
     .info{grid-template-columns:100px 1fr;}
-    .fab{right:13px;bottom:72px;padding:13px 18px;}
     .panel-body{padding:14px 14px 22px;}
     .block{padding:13px 14px;}
   }
@@ -408,16 +519,25 @@
 </head>
 <body>
 
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w120" alt="" onerror="this.style.visibility='hidden'">
+    <div><b>Ashabul Istiqomah</b><span>Dashboard mentoring</span></div>
+  </div>
+  <nav class="sidenav" id="sidenav"></nav>
+  <div class="side-foot">
+    <button class="key-btn side-key" id="keyBtn2" onclick="toggleKode()">Mode pengurus</button>
+    <button class="install-btn" id="installSide" hidden onclick="pasangApp()">Install aplikasi</button>
+  </div>
+</aside>
+<div class="content">
 <header class="topbar">
-  <div class="wrap">
-    <div class="brand">
-      <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w120" alt="Logo Ashabul Istiqomah" onerror="this.remove()">
-      <div>
-      <h1>Ashabul Istiqomah</h1>
-      <p>Program mentoring dan rundown kegiatan</p>
-      </div>
-    </div>
-    <button class="key-btn" id="keyBtn" onclick="toggleKode()">Mode pengurus</button>
+  <div class="appbar">
+    <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w120" alt="Logo Ashabul Istiqomah" onerror="this.style.visibility='hidden'">
+    <h1 id="pageTitle">Program</h1>
+    <button class="add-top" id="addTop" hidden onclick="bukaForm()">+ Tambah program</button>
+    <button class="key-btn" id="keyBtn" onclick="toggleKode()" aria-label="Mode pengurus">Mode pengurus</button>
   </div>
 </header>
 
@@ -426,12 +546,21 @@
 
   <div id="app" hidden>
     <section class="page" id="page-program">
+      <div class="install-card" id="installCard" hidden>
+        <div><b>Pasang sebagai aplikasi</b><span>Buka dashboard langsung dari layar utama HP.</span></div>
+        <button class="btn sm" onclick="pasangApp()">Install</button>
+        <button class="x" onclick="tutupInstall()" aria-label="Tutup">&times;</button>
+      </div>
       <div class="summary" id="summary"></div>
 
-      <div id="kalender"></div>
-
+      <div class="prog-grid">
+      <aside class="prog-side">
+        <div id="kalender"></div>
+        <div id="terdekat"></div>
+      </aside>
+      <div class="prog-main">
       <div class="tools">
-        <input class="search" id="q" type="search" placeholder="Cari program, lokasi, atau penanggung jawab" oninput="render()">
+        <input class="search" id="q" type="search" placeholder="Cari program, lokasi, PJ" oninput="render()">
         <div class="chips" id="chips"></div>
         <div class="admin-bar" id="adminBar" hidden>
           <button class="btn ghost sm" onclick="bukaAnggota()">Kelola anggota</button>
@@ -439,6 +568,8 @@
       </div>
 
       <div class="list" id="list"></div>
+      </div>
+      </div>
     </section>
 
     <section class="page" id="page-profil" hidden>
@@ -463,9 +594,12 @@
   </div>
 </main>
 
+</div>
+</div>
+
 <nav class="tabbar" id="tabbar" hidden></nav>
 
-<button class="fab" id="fab" hidden onclick="bukaForm()">Tambah program</button>
+<button class="fab" id="fab" hidden onclick="bukaForm()" aria-label="Tambah program">+</button>
 
 <div class="overlay" id="detail" hidden onclick="if(event.target===this)tutup('detail')">
   <div class="panel">
@@ -553,6 +687,7 @@
 <script src="config.js"></script>
 <script>
 var DATA = null, KODE = '', filter = 'Semua', aktif = null, editCk = null;
+var JUDUL = { program:'Program', profil:'Profil mentoring', pengurus:'Susunan pengurus', keuangan:'Keuangan', dokumentasi:'Dokumentasi' };
 var TAB = 'program', editDk = null, editPf = null, editKu = null, editCt = null;
 
 var TABS = [
@@ -759,10 +894,17 @@ function isiOpsi(){
 
 /* ---------------- navigasi ---------------- */
 function pasangTab(){
-  document.getElementById('tabbar').innerHTML = TABS.map(function(t){
-    return '<button class="' + (TAB === t.id ? 'on' : '') + '" onclick="pindah(\'' + t.id + '\')">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.ikon + '</svg>' + t.label + '</button>';
+  var html = TABS.map(function(t){
+    return '<button class="' + (TAB === t.id ? 'on' : '') + '" onclick="pindah(\'' + t.id + '\')"' +
+      (TAB === t.id ? ' aria-current="page"' : '') + '>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.ikon + '</svg>' +
+      (t.id === 'dokumentasi' ? '<span class="lbl-pendek">' + t.label + '</span><span class="lbl-panjang">Dokumentasi</span>' : t.label) +
+      '</button>';
   }).join('');
+  document.getElementById('tabbar').innerHTML = html;
+  document.getElementById('sidenav').innerHTML = html;
+  document.getElementById('pageTitle').textContent = JUDUL[TAB] || 'Ashabul Istiqomah';
+  document.title = (TAB === 'program' ? '' : (JUDUL[TAB] + ' · ')) + 'Ashabul Istiqomah';
 }
 function pindah(id){
   TAB = id;
@@ -785,8 +927,13 @@ function render(){
   document.getElementById('adminBar').hidden = !pengurus();
   if(!pengurus()) tutup('anggota');
   var kb = document.getElementById('keyBtn');
-  kb.textContent = pengurus() ? 'Pengurus aktif' : 'Mode pengurus';
+  kb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>';
+  kb.setAttribute('aria-label', pengurus() ? 'Keluar mode pengurus' : 'Masuk mode pengurus');
   kb.className = 'key-btn' + (pengurus() ? ' on' : '');
+  var kb2 = document.getElementById('keyBtn2');
+  kb2.textContent = pengurus() ? 'Pengurus aktif' : 'Mode pengurus';
+  kb2.className = 'key-btn side-key' + (pengurus() ? ' on' : '');
+  document.getElementById('addTop').hidden = !pengurus() || TAB !== 'program';
 
   var p = DATA.program;
   var jml = function(s){ return p.filter(function(x){ return x.Status === s; }).length; };
@@ -858,7 +1005,69 @@ function petaAcara(){
   return peta;
 }
 
+var kalBulanan = false, kalMinggu = null;
+var layarLebar = window.matchMedia('(min-width: 1000px)');
+function senin(d){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function renderKal(){
+  renderTerdekat();
+  if(!layarLebar.matches && !kalBulanan) return renderMinggu();
+  renderBulan();
+}
+function infoTgl(peta){
+  if(!kalPilih) return '';
+  var isi = peta[kalPilih] || [];
+  return '<div class="kal-info">' + (isi.length ? isi.map(function(p){
+    return '<button onclick="bukaDetail(\'' + p.ID + '\')">' + esc(p['Nama Program']) +
+      '<span>' + esc([p.Waktu, p.Lokasi].filter(Boolean).join(' — ') || p.Status) + '</span></button>';
+  }).join('') : '<p class="kal-kosong">Nggak ada acara di tanggal ini.</p>') + '</div>';
+}
+function renderMinggu(){
+  var el = document.getElementById('kalender');
+  if(!kalMinggu) kalMinggu = senin(new Date());
+  var peta = petaAcara(), hariIni = kodeTgl(new Date());
+  var akhir = new Date(kalMinggu); akhir.setDate(akhir.getDate() + 6);
+  var judul = kalMinggu.getMonth() === akhir.getMonth()
+    ? BULAN[kalMinggu.getMonth()] + ' ' + kalMinggu.getFullYear()
+    : BULAN[kalMinggu.getMonth()].slice(0,3) + ' – ' + BULAN[akhir.getMonth()].slice(0,3) + ' ' + akhir.getFullYear();
+  var hari = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  var sel = hari.map(function(h, i){
+    var d = new Date(kalMinggu); d.setDate(d.getDate() + i);
+    var kode = kodeTgl(d), acara = peta[kode];
+    var kelas = 'kal-cell' + (acara ? ' ada' : '') + (kode === hariIni ? ' kini' : '') + (kode === kalPilih ? ' pilih' : '');
+    return '<' + (acara ? 'button' : 'div') + ' class="' + kelas + '"' +
+      (acara ? ' onclick="pilihTgl(\'' + kode + '\')"' : '') + '><small>' + h + '</small>' + d.getDate() +
+      (acara ? '<i class="titik s-' + esc(acara[0].Status) + '"></i>' : '') + '</' + (acara ? 'button' : 'div') + '>';
+  }).join('');
+  el.innerHTML = '<div class="kal"><div class="kal-head"><b>' + judul + '</b><div>' +
+    '<button onclick="geserMinggu(-1)" aria-label="Minggu sebelumnya">&#8249;</button>' +
+    '<button onclick="geserMinggu(1)" aria-label="Minggu berikutnya">&#8250;</button>' +
+    '<button class="mode" onclick="gantiModeKal()">Sebulan</button></div></div>' +
+    '<div class="kal-week">' + sel + '</div>' + infoTgl(peta) + '</div>';
+}
+function geserMinggu(n){ kalMinggu.setDate(kalMinggu.getDate() + 7 * n); kalPilih = null; renderMinggu(); }
+function gantiModeKal(){
+  kalBulanan = !kalBulanan; kalPilih = null;
+  if(kalBulanan){ var acuan = kalMinggu || new Date(); kalBulan = new Date(acuan.getFullYear(), acuan.getMonth(), 1); }
+  else { kalMinggu = senin(new Date()); }
+  renderKal();
+}
+function renderTerdekat(){
+  var el = document.getElementById('terdekat');
+  if(!el) return;
+  var hariIni = kodeTgl(new Date());
+  var list = DATA.program.filter(function(p){
+    var akhir = p['Tanggal Selesai'] || p['Tanggal Mulai'];
+    return akhir && akhir >= hariIni && p.Status !== 'Batal';
+  }).sort(function(a, b){ return a['Tanggal Mulai'].localeCompare(b['Tanggal Mulai']); }).slice(0, 4);
+  el.innerHTML = '<div class="kal terdekat"><div class="kal-head"><b>Acara terdekat</b></div>' +
+    (list.length ? list.map(function(p){
+      var t = p['Tanggal Mulai'].split('-');
+      return '<button class="dekat" onclick="bukaDetail(\'' + p.ID + '\')"><span class="tg">' + Number(t[2]) +
+        '<small>' + BULAN[Number(t[1]) - 1].slice(0,3).toUpperCase() + '</small></span><span class="tx"><b>' + esc(p['Nama Program']) +
+        '</b><small>' + esc([p.Waktu, p.Lokasi].filter(Boolean).join(' · ') || p.Status) + '</small></span></button>';
+    }).join('') : '<p class="kal-kosong">Belum ada acara terjadwal.</p>') + '</div>';
+}
+function renderBulan(){
   var el = document.getElementById('kalender');
   if(!kalBulan) kalBulan = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   var peta = petaAcara();
@@ -890,31 +1099,26 @@ function renderKal(){
   var html = '<div class="kal"><div class="kal-head"><b>' + BULAN[m] + ' ' + y + '</b>' +
     '<div><button onclick="geserBulan(-1)" aria-label="Bulan sebelumnya">&#8249;</button>' +
     '<button onclick="geserBulan(0)" aria-label="Bulan ini">&#8226;</button>' +
-    '<button onclick="geserBulan(1)" aria-label="Bulan berikutnya">&#8250;</button></div></div>' +
+    '<button onclick="geserBulan(1)" aria-label="Bulan berikutnya">&#8250;</button>' +
+    (layarLebar.matches ? '' : '<button class="mode" onclick="gantiModeKal()">Seminggu</button>') + '</div></div>' +
     '<div class="kal-grid">' +
     ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(function(d){ return '<div class="dow">' + d + '</div>'; }).join('') +
     sel.join('') + '</div>';
 
-  if(kalPilih){
-    var isi = peta[kalPilih] || [];
-    html += '<div class="kal-info">' + (isi.length ? isi.map(function(p){
-      return '<button onclick="bukaDetail(\'' + p.ID + '\')">' + esc(p['Nama Program']) +
-        '<span>' + esc([p.Waktu, p.Lokasi].filter(Boolean).join(' — ') || p.Status) + '</span></button>';
-    }).join('') : '<p class="kal-kosong">Nggak ada acara di tanggal ini.</p>') + '</div>';
-  }
-  html += '</div>';
+  html += infoTgl(peta) + '</div>';
   el.innerHTML = html;
 }
 function geserBulan(n){
   kalBulan = n === 0 ? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
     : new Date(kalBulan.getFullYear(), kalBulan.getMonth() + n, 1);
   kalPilih = null;
-  renderKal();
+  renderBulan();
 }
 function pilihTgl(kode){
   kalPilih = (kalPilih === kode) ? null : kode;
   renderKal();
 }
+if(layarLebar.addEventListener) layarLebar.addEventListener('change', function(){ if(DATA) renderKal(); });
 
 /* ---------------- profil ---------------- */
 function kunciBagian(s){ return String(s || '').toLowerCase().replace(/[^a-z]/g, ''); }
@@ -1636,6 +1840,33 @@ function simpanForm(){
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape'){ tutup('form'); tutup('detail'); tutup('anggota'); tutup('fotoBox'); }
 });
+
+/* ---------------- aplikasi (PWA) ---------------- */
+var promptInstall = null;
+function tampilInstall(){
+  var tutup = false;
+  try { tutup = localStorage.getItem('ai_install_tutup') === '1'; } catch(e){}
+  document.getElementById('installSide').hidden = !promptInstall;
+  document.getElementById('installCard').hidden = !promptInstall || tutup;
+}
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault(); promptInstall = e; tampilInstall();
+});
+window.addEventListener('appinstalled', function(){
+  promptInstall = null; tampilInstall(); toast('Aplikasi terpasang');
+});
+function pasangApp(){
+  if(!promptInstall) return;
+  promptInstall.prompt();
+  promptInstall.userChoice.then(function(){ promptInstall = null; tampilInstall(); });
+}
+function tutupInstall(){
+  try { localStorage.setItem('ai_install_tutup', '1'); } catch(e){}
+  tampilInstall();
+}
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
 
 muat();
 </script>

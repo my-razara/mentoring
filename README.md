@@ -27,3 +27,14 @@ Kalau ada perubahan di `Code.gs`, tetap harus deploy versi baru di Apps Script. 
 
 - Kode pengurus hanya disimpan di Script Properties, jangan pernah ditulis ke file di repo.
 - Salah memasukkan kode 8 kali berturut-turut mengunci mode pengurus selama 10 menit.
+
+## Jadi aplikasi
+
+Dashboard ini bisa di-install seperti aplikasi (PWA):
+
+- **Android (Chrome):** buka dashboard, pencet "Install" di kartu atas halaman Program, atau menu titik tiga > Install aplikasi.
+- **Laptop (Chrome/Edge):** tombol "Install aplikasi" di bawah sidebar, atau ikon install di address bar.
+- **iPhone (Safari):** tombol Share > Add to Home Screen.
+
+Butuh file `.apk` buat dibagi? Buka https://www.pwabuilder.com, tempel link dashboard, pilih Android, lalu download paketnya.
+Aplikasi hasil install/APK tetap ambil tampilan terbaru dari GitHub, jadi nggak perlu install ulang tiap update.
