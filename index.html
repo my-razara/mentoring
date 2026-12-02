@@ -537,6 +537,9 @@
   .hd-nama{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
   .hd-nama span{background:#EEF4F7;border-radius:20px;padding:4px 10px;font-size:12.5px;font-weight:600;}
   .hd-nama span.y{background:#D9F2E2;color:#1B6B3C;}
+  .hd-nama span em{font-style:normal;font-weight:500;opacity:.8;margin-left:4px;}
+  .hd-nama span.telat{background:#FCEBD2;color:#8A5410;}
+  .tag-telat{display:inline-block;background:#FCEBD2;color:#8A5410;border-radius:6px;font-size:11px;font-weight:800;padding:1px 6px;margin-left:6px;}
   .hd-det summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--primary);margin-top:10px;}
   .hd-det h5{margin:10px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}
   .hd-aksi{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
@@ -970,7 +973,10 @@
   <div class="angka" id="lkAngka">----</div>
   <div class="sisa"><i id="lkSisa"></i></div>
   <p id="lkInfo">Kode ganti tiap 30 detik. Anggota scan QR ini (pakai tombol Absen di aplikasi atau kamera HP), atau ketik 4 angkanya.</p>
-  <button class="tb" onclick="tutupLayarKode()">Tutup</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button class="tb" id="lkSaya" onclick="absenSayaPengurus()">Absen saya juga</button>
+    <button class="tb" onclick="tutupLayarKode()">Tutup</button>
+  </div>
 </div>
 
 <div class="scan-box" id="scanBox" hidden role="dialog" aria-modal="true" aria-label="Scan QR hadir">
@@ -2791,6 +2797,16 @@ function saya(){
   return DATA && anggotaAktif().indexOf(n) > -1 ? n : '';
 }
 function hadirProgram(id){ return (DATA.kehadiran || []).filter(function(h){ return h['ID Program'] === id; }); }
+var TOLERANSI_TELAT = 15; // menit setelah jam mulai acara
+function menitJam(t){ var m = String(t || '').match(/(\d{1,2})[.:](\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+// telat = absen pakai kode di hari pertama acara, lewat dari jam mulai + toleransi
+function telat(r, x){
+  if(!r || r.Hadir !== 'Ya' || r.Cara !== 'kode' || !r.Waktu) return false;
+  var mulai = menitJam(x.Waktu), absenJam = menitJam(r.Waktu.slice(11));
+  if(mulai === null || absenJam === null || r.Waktu.slice(0, 10) !== x['Tanggal Mulai']) return false;
+  return absenJam > mulai + TOLERANSI_TELAT;
+}
+function jamAbsen(r){ return r && r.Waktu ? r.Waktu.slice(11, 16).replace(':', '.') : ''; }
 function hariAcara(x){
   var t = kodeTgl(new Date()), m = x['Tanggal Mulai'], s = x['Tanggal Selesai'] || m;
   return !!m && t >= m && t <= s && x.Status !== 'Batal';
@@ -2829,7 +2845,7 @@ function blokHadir(x){
   var hadir = h.filter(function(r){ return r.Hadir === 'Ya'; });
   var html = '<div class="block"><h4>Kehadiran</h4>';
   if(hariH){
-    html += mine && mine.Hadir === 'Ya' ? '<div class="hd-ok">✓ ' + esc(me) + ', kamu sudah absen' + (mine.Waktu ? ' jam ' + esc(mine.Waktu.slice(11)) : '') + '</div>'
+    html += mine && mine.Hadir === 'Ya' ? '<div class="hd-ok">✓ ' + esc(me) + ', kamu sudah absen' + (mine.Waktu ? ' jam ' + esc(jamAbsen(mine)) : '') + (telat(mine, x) ? '<span class="tag-telat">telat</span>' : '') + '</div>'
       : '<button class="btn" style="width:100%;margin:6px 0" onclick="bukaAbsen(\'' + x.ID + '\')">Absen sekarang</button>';
   }
   if(!lewat && !(hariH && mine && mine.Hadir === 'Ya')){
@@ -2846,8 +2862,15 @@ function blokHadir(x){
   var sudahJawab = gH.concat(gR, gT), belum = semua.filter(function(n){ return sudahJawab.indexOf(n) === -1; });
   var chip = function(l, cls){ return l.length ? '<div class="hd-nama">' + l.map(function(n){ return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(n) + '</span>'; }).join('') + '</div>' : '<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">-</p>'; };
   if(lewat || hariH){
-    html += '<div class="hd-ringkas"><span><b>' + hadir.length + '</b> sudah absen</span>' + (semua.length ? '<span>dari ' + semua.length + ' anggota</span>' : '') + '</div>' +
-      (hadir.length ? chip(hadir.map(function(r){ return r.Nama; }), 'y') : '');
+    var urut = hadir.slice().sort(function(a, b){ return String(a.Waktu || '9').localeCompare(String(b.Waktu || '9')); });
+    var jmlTelat = urut.filter(function(r){ return telat(r, x); }).length;
+    html += '<div class="hd-ringkas"><span><b>' + hadir.length + '</b> sudah absen</span>' + (semua.length ? '<span>dari ' + semua.length + ' anggota</span>' : '') +
+      (jmlTelat ? '<span><b>' + jmlTelat + '</b> telat</span>' : '') + '</div>' +
+      (urut.length ? '<div class="hd-nama">' + urut.map(function(r){
+        var t = telat(r, x);
+        return '<span class="' + (t ? 'telat' : 'y') + '">' + esc(r.Nama) + (r.Cara === 'kode' && jamAbsen(r) ? '<em>' + jamAbsen(r) + (t ? ' · telat' : '') + '</em>' : r.Cara === 'manual' ? '<em>manual</em>' : '') + '</span>';
+      }).join('') + '</div>' : '') +
+      (menitJam(x.Waktu) !== null ? '<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Telat = absen lewat ' + TOLERANSI_TELAT + ' menit dari jam mulai (' + esc(x.Waktu) + ').</p>' : '');
   }
   if(!lewat){
     html += '<div class="hd-ringkas"><span><b>' + gH.length + '</b> hadir</span><span><b>' + gR.length + '</b> belum tahu</span><span><b>' + gT.length + '</b> nggak bisa</span>' +
@@ -2978,7 +3001,9 @@ function layarKode(id){
   if(!(window.crypto && crypto.subtle)){ toast('HP ini belum mendukung kode hadir. Pakai absen manual ya.', true); return; }
   if(!window.qrcode) muatSkrip(LIB_QR).catch(function(){});
   call('kunciHadir', [id, KODE]).then(function(r){
-    lkKunci = r; document.getElementById('lkJudul').textContent = x['Nama Program'];
+    lkKunci = r; lkProgram = id; document.getElementById('lkJudul').textContent = x['Nama Program'];
+    var me = saya(), sudah = me && hadirProgram(id).some(function(q){ return q.Nama === me && q.Hadir === 'Ya'; });
+    var bs = document.getElementById('lkSaya'); bs.disabled = !!sudah; bs.textContent = sudah ? '✓ ' + me + ' sudah absen' : 'Absen saya juga';
     var terakhir = '';
     document.getElementById('layarKode').hidden = false;
     try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ lkWake = w; }).catch(function(){}); } catch(e){}
@@ -2992,6 +3017,17 @@ function layarKode(id){
     };
     putar(); clearInterval(lkTimer); lkTimer = setInterval(putar, 1000);
   }).catch(gagal);
+}
+var lkProgram = null;
+function absenSayaPengurus(){
+  var id = lkProgram, k = document.getElementById('lkAngka').textContent;
+  if(!id || !/^\d{4}$/.test(k)) return;
+  pastikanNama(function(){
+    var btn = document.getElementById('lkSaya'); btn.disabled = true;
+    call('absen', [id, saya(), document.getElementById('lkAngka').textContent]).then(function(d){
+      DATA = d; simpanLokal(d); btn.textContent = '✓ ' + saya() + ' sudah absen'; toast('Absen kamu tercatat');
+    }).catch(function(e){ btn.disabled = false; gagal(e); });
+  });
 }
 function tutupLayarKode(){
   clearInterval(lkTimer); lkTimer = null;
@@ -3010,7 +3046,7 @@ function absenManualDlg(id){
       '<div class="nama-list">' + nama.map(function(n, i){
         var r = h.filter(function(q){ return q.Nama === n; })[0];
         return '<label><input type="checkbox" data-i="' + i + '"' + (ya.indexOf(n) > -1 ? ' checked' : '') + '>' + esc(n) +
-          (r && r.Hadir === 'Ya' ? '<small>' + (r.Cara === 'kode' ? 'pakai kode' : 'manual') + (r.Waktu ? ' · ' + esc(r.Waktu.slice(11)) : '') + '</small>' : '') + '</label>';
+          (r && r.Hadir === 'Ya' ? '<small>' + (r.Cara === 'kode' ? 'pakai kode' : 'manual') + (r.Waktu ? ' · ' + esc(jamAbsen(r)) : '') + (telat(r, x) ? ' · telat' : '') + '</small>' : '') + '</label>';
       }).join('') + '</div>' +
       '<div class="aksi"><button class="btn" onclick="tutupDlg();if(aktif)bukaDetail(aktif,true)">Selesai</button></div>', null, true);
     [].forEach.call(document.querySelectorAll('.nama-list input'), function(c){
@@ -3041,12 +3077,16 @@ function bukaRekap(){
   var prog = DATA.program.filter(function(p){ return hadirProgram(p.ID).some(function(r){ return r.Hadir === 'Ya'; }); });
   var nama = anggotaAktif(), me = saya();
   var baris = nama.map(function(n){
-    var jml = prog.filter(function(p){ return hadirProgram(p.ID).some(function(r){ return r.Nama === n && r.Hadir === 'Ya'; }); }).length;
-    return { n: n, j: jml, p: prog.length ? Math.round(jml / prog.length * 100) : 0 };
+    var jml = 0, tl = 0;
+    prog.forEach(function(p){
+      var r = hadirProgram(p.ID).filter(function(q){ return q.Nama === n && q.Hadir === 'Ya'; })[0];
+      if(r){ jml++; if(telat(r, p)) tl++; }
+    });
+    return { n: n, j: jml, t: tl, p: prog.length ? Math.round(jml / prog.length * 100) : 0 };
   }).sort(function(a, b){ return b.j - a.j || a.n.localeCompare(b.n); });
   bukaDlg('<h3 id="dlgJudul">Rekap kehadiran</h3>' +
     (prog.length ? '<p>Dari ' + prog.length + ' kegiatan yang ada absennya.</p><div style="max-height:56vh;overflow:auto;margin-bottom:12px">' + baris.map(function(b){
-      return '<div class="rekap-i' + (b.n === me ? ' saya' : '') + '"><b>' + esc(b.n) + (b.n === me ? ' (kamu)' : '') + '</b><span>' + b.j + '/' + prog.length + ' · ' + b.p + '%</span>' +
+      return '<div class="rekap-i' + (b.n === me ? ' saya' : '') + '"><b>' + esc(b.n) + (b.n === me ? ' (kamu)' : '') + '</b><span>' + b.j + '/' + prog.length + ' · ' + b.p + '%' + (b.t ? ' · ' + b.t + '× telat' : '') + '</span>' +
         '<span class="bar"><i style="width:' + b.p + '%"></i></span></div>';
     }).join('') + '</div>' : '<p>Belum ada kegiatan yang diabsen. Rekap muncul setelah ada absen pertama.</p>') +
     '<div class="aksi"><button class="btn" onclick="tutupDlg()">Tutup</button></div>', null, true);
