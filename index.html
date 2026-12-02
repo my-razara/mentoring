@@ -973,6 +973,7 @@ function toggleKode(){
     KODE = input;
     try { sessionStorage.setItem('ai_kode', input); } catch(e){}
     render(); toast('Mode pengurus aktif');
+    if(setelahMasuk){ var lanjut = setelahMasuk; setelahMasuk = null; lanjut(); }
     // ambil ulang biar nomor kontak anggota ikut kebaca
     call('getData').then(segarkan).catch(function(){});
   }).catch(function(e){ selesai((e && e.message) || 'Gagal terhubung.'); });
@@ -1016,8 +1017,23 @@ function tampilkan(d){
   bukaDariLink();
 }
 function bukaDariLink(){
+  if(!DATA) return;
+  var t = (location.hash || '').match(/templat=([A-Za-z0-9_-]+)/);
+  if(t){
+    history.replaceState(null, '', location.pathname + location.search);
+    var isi = null;
+    try {
+      var b64 = t[1].replace(/-/g, '+').replace(/_/g, '/');
+      isi = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch(e){ toast('Link template form rusak', true); return; }
+    if(TAB !== 'form') pindah('form');
+    var buka = function(){ bukaBuatForm(null, isi); };
+    if(pengurus()) buka();
+    else { setelahMasuk = buka; toggleKode(); }
+    return;
+  }
   var m = (location.hash || '').match(/form=([A-Za-z0-9_-]+)/);
-  if(!m || !DATA) return;
+  if(!m) return;
   history.replaceState(null, '', location.pathname + location.search);
   if(TAB !== 'form') pindah('form');
   bukaIsiForm(m[1]);
@@ -1064,7 +1080,7 @@ var AKSI_FAB = {
 function tekanFab(){ if(AKSI_FAB[TAB]) AKSI_FAB[TAB](); }
 
 /* ---------------- dialog (pengganti popup bawaan) ---------------- */
-var dlgEnter = null;
+var dlgEnter = null, setelahMasuk = null;
 function bukaDlg(html, fokus){
   document.getElementById('dlgIsi').innerHTML = html;
   document.getElementById('dlg').hidden = false;
@@ -1072,6 +1088,7 @@ function bukaDlg(html, fokus){
   if(el) setTimeout(function(){ el.focus(); }, 30);
 }
 function tutupDlg(){ document.getElementById('dlg').hidden = true; dlgEnter = null; }
+
 function tanya(pesan, lanjut, opsi){
   opsi = opsi || {};
   bukaDlg('<h3 id="dlgJudul">' + esc(opsi.judul || 'Yakin?') + '</h3><p>' + esc(pesan) + '</p>' +
@@ -2211,9 +2228,12 @@ function kirimIsiForm(id){
 
 /* ----- bikin & edit form (pengurus) ----- */
 function soalBaru(tipe){ return { id: 'q' + Date.now().toString(36) + Math.floor(Math.random() * 99), label: '', tipe: tipe || 'singkat', opsi: [], wajib: false }; }
-function bukaBuatForm(id){
+function bukaBuatForm(id, templat){
   var f = id ? (DATA.form || []).filter(function(x){ return x.ID === id; })[0] : null;
   drafForm = f ? JSON.parse(JSON.stringify({ id: f.ID, judul: f.Judul, deskripsi: f.Deskripsi || '', tenggat: f.Tenggat || '', status: f.Status, pertanyaan: f.Pertanyaan }))
+    : templat ? { id: '', judul: String(templat.judul || ''), deskripsi: String(templat.deskripsi || ''), tenggat: String(templat.tenggat || ''), status: 'Buka',
+        pertanyaan: (templat.pertanyaan || []).map(function(q, i){ return { id: String(q.id || ('q' + (i + 1))), label: String(q.label || ''),
+          tipe: TIPE[q.tipe] ? q.tipe : 'singkat', opsi: Array.isArray(q.opsi) ? q.opsi.map(String) : [], wajib: !!q.wajib }; }) }
     : { id: '', judul: '', deskripsi: '', tenggat: '', status: 'Buka', pertanyaan: [ { id: 'nama', label: 'Nama', tipe: 'singkat', opsi: [], wajib: true } ] };
   document.getElementById('buatJudul').textContent = f ? 'Edit form' : 'Form baru';
   document.getElementById('buatFormP').hidden = false;
