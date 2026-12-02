@@ -1076,6 +1076,9 @@ function _folderProgram(idProgram) {
 }
 
 function mulaiUnggah(payload) {
+  // dimatikan: upload lewat script di akun mentoring (Upload.gs) biar nggak makan kuota akun yang deploy dashboard.
+  // Hidupkan lagi cuma kalau sengaja: Script Properties UNGGAH_LEWAT_API = ya
+  if (String(_prop().getProperty('UNGGAH_LEWAT_API') || '') !== 'ya') throw new Error('Upload lewat dashboard dimatikan. Pakai script upload akun mentoring.');
   const d = typeof payload === 'string' ? JSON.parse(payload) : (payload || {});
   const mime = String(d.mime || '').toLowerCase();
   if (!/^(image|video)\//.test(mime)) throw new Error('Cuma bisa upload foto atau video.');

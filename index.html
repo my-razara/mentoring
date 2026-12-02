@@ -2135,6 +2135,8 @@ function kirimUpload(body){
 }
 function unggahSatu(u){
   var lewatMentoring = /^https:\/\/script\.google\.com\//.test(window.UPLOAD_URL || '');
+  // upload cuma lewat Drive akun mentoring, biar nggak makan kuota akun pribadi
+  if(!lewatMentoring) return Promise.reject(new Error('Upload belum aktif. Pengurus perlu pasang script upload di akun mentoring dulu.'));
   return kecilkanFoto(u.file).then(function(blob){
     var jpg = blob !== u.file;
     var nama = jpg ? u.nama.replace(/\.[^.]+$/, '') + '.jpg' : u.nama;
