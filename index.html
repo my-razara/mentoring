@@ -1034,6 +1034,20 @@ function tampilkan(d){
 }
 function bukaDariLink(){
   if(!DATA) return;
+  var im = (location.hash || '').match(/impor=([a-z0-9-]+)/);
+  if(im){
+    history.replaceState(null, '', location.pathname + location.search);
+    fetch('impor/' + im[1] + '.json', { cache: 'no-store' }).then(function(r){
+      if(!r.ok) throw new Error('File impor "' + im[1] + '" nggak ketemu.');
+      return r.json();
+    }).then(function(isi){
+      var jalan = isi.jenis === 'program'
+        ? function(){ if(TAB !== 'program') pindah('program'); tinjauProgram(isi.data); }
+        : function(){ if(TAB !== 'form') pindah('form'); bukaBuatForm(null, isi.data); };
+      if(pengurus()) jalan(); else { setelahMasuk = jalan; toggleKode(); }
+    }).catch(function(e){ toast((e && e.message) || 'Gagal membuka link', true); });
+    return;
+  }
   var pr = (location.hash || '').match(/programs=([A-Za-z0-9_-]+)/);
   if(pr){
     history.replaceState(null, '', location.pathname + location.search);

@@ -1,0 +1,63 @@
+{
+ "jenis": "program",
+ "data": [
+  {
+   "nama": "Bakar-bakar & Ramah Tamah",
+   "kategori": "Nongkrong",
+   "status": "Rencana",
+   "tanggalMulai": "",
+   "tujuan": "Kumpul akhir tahun, ramah tamah, sekalian isi form Life Update & Evaluasi 2026 bareng.",
+   "catatan": "Rencana Desember 2026. Tanggal dan tempat nunggu hasil voting.",
+   "persiapan": [
+    "Voting tanggal dan tempat",
+    "Patungan konsumsi",
+    "Daging, ayam, dan sosis",
+    "Arang dan alat bakar",
+    "Minuman dan tikar",
+    "Isi form Life Update bareng"
+   ]
+  },
+  {
+   "nama": "Ziarah & Ruwahan",
+   "kategori": "Keagamaan",
+   "status": "Rencana",
+   "tanggalMulai": "2027-01-24",
+   "tujuan": "Ziarah dan ruwahan di bulan Sya'ban, persiapan menyambut Ramadhan.",
+   "catatan": "Tanggal masih perkiraan (Januari 2027, bulan Sya'ban).",
+   "persiapan": [
+    "Tentukan tempat ziarah",
+    "Konsumsi ruwahan",
+    "Undang Bang Faris",
+    "Kabari anggota"
+   ]
+  },
+  {
+   "nama": "Kegiatan Ramadhan",
+   "kategori": "Keagamaan",
+   "status": "Rencana",
+   "tanggalMulai": "2027-02-08",
+   "tanggalSelesai": "2027-03-09",
+   "catatan": "Ramadhan 1448 H diperkirakan mulai 8 Februari 2027.",
+   "persiapan": [
+    "Buka bersama",
+    "ODOZ, one day one juz",
+    "Bagi takjil",
+    "Sedekah"
+   ]
+  },
+  {
+   "nama": "Silaturahmi Idul Fitri & Jalan-jalan",
+   "kategori": "Nongkrong",
+   "status": "Rencana",
+   "tanggalMulai": "2027-03-14",
+   "tujuan": "Silaturahmi setelah Lebaran sekalian jalan-jalan bareng.",
+   "catatan": "Idul Fitri 1448 H diperkirakan 9–10 Maret 2027. Tanggal masih perkiraan.",
+   "persiapan": [
+    "Tentukan tujuan jalan-jalan",
+    "Atur transportasi",
+    "Patungan biaya",
+    "Atur jadwal silaturahmi"
+   ]
+  }
+ ]
+}

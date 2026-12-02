@@ -1,0 +1,67 @@
+{
+ "jenis": "form",
+ "data": {
+  "judul": "Voting Bakar-bakar Desember",
+  "deskripsi": "Bantu pilih tanggal dan tempat bakar-bakar & ramah tamah akhir tahun. Boleh pilih lebih dari satu tanggal.",
+  "pertanyaan": [
+   {
+    "id": "nama",
+    "label": "Nama",
+    "tipe": "singkat",
+    "wajib": true
+   },
+   {
+    "id": "tgl",
+    "label": "Tanggal yang bisa ikut",
+    "tipe": "centang",
+    "opsi": [
+     "Sabtu, 19 Desember",
+     "Minggu, 20 Desember",
+     "Sabtu, 26 Desember",
+     "Minggu, 27 Desember"
+    ],
+    "wajib": true
+   },
+   {
+    "id": "jam",
+    "label": "Waktu yang paling enak",
+    "tipe": "pilihan",
+    "opsi": [
+     "Sore (16.00 ke atas)",
+     "Malam (abis isya)"
+    ],
+    "wajib": true
+   },
+   {
+    "id": "tempat",
+    "label": "Pilihan tempat",
+    "tipe": "pilihan",
+    "opsi": [
+     "Rumah salah satu anggota",
+     "Tempat terbuka / taman",
+     "Sewa villa atau tempat"
+    ],
+    "wajib": true
+   },
+   {
+    "id": "usul",
+    "label": "Usul tempat (misal rumah siapa atau nama tempatnya)",
+    "tipe": "singkat",
+    "wajib": false
+   },
+   {
+    "id": "bawa",
+    "label": "Bisa bantu bawa apa?",
+    "tipe": "centang",
+    "opsi": [
+     "Arang dan alat bakar",
+     "Daging / ayam / sosis",
+     "Minuman",
+     "Tikar",
+     "Speaker"
+    ],
+    "wajib": false
+   }
+  ]
+ }
+}
