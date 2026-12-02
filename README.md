@@ -36,13 +36,7 @@ Dashboard ini bisa di-install seperti aplikasi (PWA):
 - **Laptop (Chrome/Edge):** tombol "Install aplikasi" di bawah sidebar, atau ikon install di address bar.
 - **iPhone (Safari):** tombol Share > Add to Home Screen.
 
-File `.apk` dibuat otomatis oleh GitHub Actions (`.github/workflows/apk.yml`) dan ditaruh di halaman Releases.
-Link download yang selalu mengarah ke versi terbaru:
-https://github.com/my-razara/mentoring/releases/latest/download/Mentoring-AI.apk
-
-Build ulang manual: tab Actions > Build APK > Run workflow. Butuh dua secret di Settings > Secrets and variables > Actions:
-`ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD`. File kunci aslinya simpan di tempat aman, jangan di-commit;
-kalau hilang, APK baru nggak bisa dipasang di atas yang lama.
+Nggak perlu file `.apk`: cara install di atas sama seperti aplikasi Dara dan aplikasi kantor.
 Aplikasi hasil install/APK tetap ambil tampilan terbaru dari GitHub, jadi nggak perlu install ulang tiap update.
 
 ## Form
