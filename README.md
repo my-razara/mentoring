@@ -44,3 +44,12 @@ Build ulang manual: tab Actions > Build APK > Run workflow. Butuh dua secret di 
 `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD`. File kunci aslinya simpan di tempat aman, jangan di-commit;
 kalau hilang, APK baru nggak bisa dipasang di atas yang lama.
 Aplikasi hasil install/APK tetap ambil tampilan terbaru dari GitHub, jadi nggak perlu install ulang tiap update.
+
+## Form
+
+Pengurus bisa bikin form (mirip Google Form) di menu Form: jawaban singkat, paragraf, pilihan ganda, centang, dan tanggal.
+Link form dibagikan lewat tombol "Bagikan link"; siapa pun bisa mengisi tanpa login. Jawaban masuk ke sheet `Jawaban`
+dan hanya bisa dilihat pengurus (rekap + download CSV). Sheet `Form` dan `Jawaban` dibuat otomatis.
+
+Notifikasi email tiap ada jawaban: isi Script Properties `EMAIL_NOTIF` dengan alamat tujuan, lalu jalankan
+fungsi `tesEmailNotif` sekali dari editor Apps Script untuk memberi izin kirim email.

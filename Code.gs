@@ -25,7 +25,9 @@ const SHEETS = {
   profil: 'Profil',
   catatan: 'Catatan',
   dokumentasi: 'Dokumentasi',
-  keuangan: 'Keuangan'
+  keuangan: 'Keuangan',
+  form: 'Form',
+  jawaban: 'Jawaban'
 };
 
 const HEADERS = {
@@ -36,8 +38,12 @@ const HEADERS = {
   Profil: ['ID', 'Bagian', 'Judul', 'Isi', 'Urutan'],
   Catatan: ['ID', 'Tanggal', 'Judul', 'Isi', 'Pencatat'],
   Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal'],
-  Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah']
+  Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
+  Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat'],
+  Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi']
 };
+
+const TIPE_SOAL = ['singkat', 'paragraf', 'pilihan', 'centang', 'tanggal'];
 
 const BAGIAN_LIST = ['Identitas', 'Pengertian', 'Tujuan', 'Program Kerja / Kegiatan Sosial'];
 
@@ -64,7 +70,8 @@ const API_FUNGSI = [
   'simpanProfil', 'hapusProfil',
   'simpanCatatan', 'hapusCatatan',
   'simpanKeuangan', 'hapusKeuangan',
-  'simpanDokumentasi', 'hapusDokumentasi'
+  'simpanDokumentasi', 'hapusDokumentasi',
+  'simpanForm', 'hapusForm', 'kirimJawaban'
 ];
 
 function _json(obj) {
@@ -95,6 +102,7 @@ function _saring(data, kode) {
   if (boleh) return data;
   const salin = {};
   Object.keys(data).forEach(function (k) { salin[k] = data[k]; });
+  if (Array.isArray(data.jawaban)) salin.jawaban = [];
   salin.anggota = data.anggota.map(function (a) {
     const b = {};
     Object.keys(a).forEach(function (k) { if (k !== 'Kontak') b[k] = a[k]; });
@@ -411,7 +419,15 @@ function _cariMilad(prog) {
 
 /* ============================ HELPERS ============================ */
 function _sheet(name) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet && HEADERS[name]) {
+    // sheet baru (misal Form/Jawaban) dibuat sendiri, nggak perlu jalanin setup lagi
+    sheet = ss.insertSheet(name);
+    sheet.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]])
+      .setFontWeight('bold').setBackground('#1E6F5C').setFontColor('#FFFFFF');
+    sheet.setFrozenRows(1);
+  }
   if (!sheet) throw new Error('Sheet "' + name + '" belum ada. Jalankan setupSpreadsheet() dulu.');
   return sheet;
 }
@@ -560,6 +576,17 @@ function _bacaSemua() {
     }),
     keuangan: _read(SHEETS.keuangan).sort(function (a, b) {
       return String(b.Tanggal || '').localeCompare(String(a.Tanggal || ''));
+    }),
+    form: _read(SHEETS.form).map(function (f) {
+      let soal = [];
+      try { soal = JSON.parse(f.Pertanyaan || '[]'); } catch (e) { soal = []; }
+      return { ID: f.ID, Judul: f.Judul, Deskripsi: f.Deskripsi, Pertanyaan: soal,
+        Status: f.Status || 'Buka', Tenggat: f.Tenggat, Dibuat: f.Dibuat };
+    }).sort(function (a, b) { return String(b.Dibuat || '').localeCompare(String(a.Dibuat || '')); }),
+    jawaban: _read(SHEETS.jawaban).map(function (j) {
+      let isi = {};
+      try { isi = JSON.parse(j.Isi || '{}'); } catch (e) { isi = {}; }
+      return { ID: j.ID, 'ID Form': j['ID Form'], Waktu: j.Waktu, Isi: isi };
     }),
     opsi: { status: STATUS_LIST, kategori: KATEGORI_LIST, kas: KAS_LIST, jenis: JENIS_LIST, bagian: BAGIAN_LIST }
   };
@@ -826,6 +853,119 @@ function hapusCatatan(id, kode) {
   const row = _findRow(SHEETS.catatan, id);
   if (row > 0) _sheet(SHEETS.catatan).deleteRow(row);
   return getData();
+}
+
+/* ============================ FORM ============================ */
+
+function simpanForm(payload, kode) {
+  _guard(kode);
+  const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  const judul = String(data.judul || '').trim();
+  if (!judul) throw new Error('Judul form belum diisi.');
+  const soal = (Array.isArray(data.pertanyaan) ? data.pertanyaan : []).slice(0, 50).map(function (q, i) {
+    const tipe = TIPE_SOAL.indexOf(q.tipe) > -1 ? q.tipe : 'singkat';
+    const opsi = (tipe === 'pilihan' || tipe === 'centang')
+      ? (Array.isArray(q.opsi) ? q.opsi : []).map(function (o) { return String(o).trim().slice(0, 200); })
+          .filter(Boolean).slice(0, 30)
+      : [];
+    return { id: String(q.id || ('q' + (i + 1))).slice(0, 20), label: String(q.label || '').trim().slice(0, 300),
+      tipe: tipe, opsi: opsi, wajib: !!q.wajib };
+  }).filter(function (q) { return q.label && ((q.tipe !== 'pilihan' && q.tipe !== 'centang') || q.opsi.length); });
+  if (!soal.length) throw new Error('Tambahkan minimal satu pertanyaan.');
+
+  const sheet = _sheet(SHEETS.form);
+  let row = data.id ? _findRow(SHEETS.form, data.id) : -1;
+  const dibuat = row > 0 ? sheet.getRange(row, 7).getValue()
+    : Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm');
+  const baris = [
+    data.id || _newId('FM'), judul, String(data.deskripsi || '').slice(0, 2000), JSON.stringify(soal),
+    data.status === 'Tutup' ? 'Tutup' : 'Buka', String(data.tenggat || ''), dibuat
+  ];
+  if (row < 0) row = sheet.getLastRow() + 1;
+  sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
+  sheet.getRange(row, 6, 1, 2).setNumberFormat('@');
+  return getData();
+}
+
+function hapusForm(id, kode) {
+  _guard(kode);
+  const row = _findRow(SHEETS.form, id);
+  if (row > 0) _sheet(SHEETS.form).deleteRow(row);
+  _hapusAnak(SHEETS.jawaban, id);
+  return getData();
+}
+
+// Terbuka buat siapa aja: anggota ngisi form tanpa kode pengurus.
+function kirimJawaban(payload) {
+  const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  const form = _read(SHEETS.form).filter(function (f) { return f.ID === data.idForm; })[0];
+  if (!form) throw new Error('Form tidak ditemukan.');
+  if (form.Status === 'Tutup') throw new Error('Form ini sudah ditutup.');
+  const hariIni = Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd');
+  if (form.Tenggat && form.Tenggat < hariIni) throw new Error('Batas waktu pengisian form ini sudah lewat.');
+
+  let soal = [];
+  try { soal = JSON.parse(form.Pertanyaan || '[]'); } catch (e) { soal = []; }
+  const masuk = data.isi || {};
+  const isi = {};
+  soal.forEach(function (q) {
+    let v = masuk[q.id];
+    if (q.tipe === 'centang') {
+      v = (Array.isArray(v) ? v : []).map(String).filter(function (o) { return q.opsi.indexOf(o) > -1; });
+      if (q.wajib && !v.length) throw new Error('Pertanyaan "' + q.label + '" wajib diisi.');
+    } else {
+      v = String(v == null ? '' : v).trim().slice(0, q.tipe === 'paragraf' ? 3000 : 300);
+      if (q.tipe === 'pilihan' && v && q.opsi.indexOf(v) === -1) v = '';
+      if (q.tipe === 'tanggal' && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = '';
+      if (q.wajib && !v) throw new Error('Pertanyaan "' + q.label + '" wajib diisi.');
+    }
+    isi[q.id] = v;
+  });
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = _sheet(SHEETS.jawaban);
+    const waktu = Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm');
+    sheet.appendRow([_newId('JW'), form.ID, waktu, JSON.stringify(isi)]);
+    sheet.getRange(sheet.getLastRow(), 3).setNumberFormat('@');
+  } finally {
+    lock.releaseLock();
+  }
+  _kirimNotif(form, soal, isi);
+  return { ok: true };
+}
+
+/**
+ * Email ringkasan tiap ada jawaban baru, ke alamat di Script Properties EMAIL_NOTIF.
+ * Kalau properti kosong atau kuota email habis, jawaban tetap tersimpan.
+ */
+function _kirimNotif(form, soal, isi) {
+  try {
+    const tujuan = PropertiesService.getScriptProperties().getProperty('EMAIL_NOTIF');
+    if (!tujuan || !String(tujuan).trim()) return;
+    const baris = soal.map(function (q) {
+      const v = isi[q.id];
+      return q.label + '\n' + (Array.isArray(v) ? v.join(', ') : v || '-');
+    });
+    const total = _read(SHEETS.jawaban).filter(function (j) { return j['ID Form'] === form.ID; }).length;
+    MailApp.sendEmail({
+      to: String(tujuan).trim(),
+      subject: 'Jawaban baru: ' + form.Judul + ' (' + total + ' jawaban)',
+      body: 'Ada jawaban baru di form "' + form.Judul + '".\n\n' + baris.join('\n\n') +
+        '\n\nLihat semua jawaban di dashboard mentoring, mode pengurus, menu Form.',
+      name: 'Dashboard Mentoring Ashabul Istiqomah'
+    });
+  } catch (e) { /* notifikasi cuma bonus */ }
+}
+
+/** Jalankan sekali dari editor buat ngasih izin kirim email dan ngetes alamat EMAIL_NOTIF. */
+function tesEmailNotif() {
+  const tujuan = PropertiesService.getScriptProperties().getProperty('EMAIL_NOTIF');
+  if (!tujuan) throw new Error('Isi dulu Script Properties EMAIL_NOTIF.');
+  MailApp.sendEmail(tujuan, 'Tes notifikasi dashboard mentoring',
+    'Kalau email ini masuk, notifikasi jawaban form sudah jalan.');
+  return 'Email tes dikirim ke ' + tujuan;
 }
 
 /* ============================ WRITE: KEUANGAN ============================ */
