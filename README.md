@@ -45,8 +45,6 @@ Pengurus bisa bikin form (mirip Google Form) di menu Form: jawaban singkat, para
 Link form dibagikan lewat tombol "Bagikan link"; siapa pun bisa mengisi tanpa login. Jawaban masuk ke sheet `Jawaban`
 dan hanya bisa dilihat pengurus (rekap + download CSV). Sheet `Form` dan `Jawaban` dibuat otomatis.
 
-Notifikasi email tiap ada jawaban: isi Script Properties `EMAIL_NOTIF` dengan alamat tujuan, lalu jalankan
-fungsi `tesEmailNotif` sekali dari editor Apps Script untuk memberi izin kirim email.
 
 ## Notifikasi (alarm kegiatan, form, info, adzan)
 

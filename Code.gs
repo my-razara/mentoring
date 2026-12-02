@@ -955,40 +955,7 @@ function kirimJawaban(payload) {
   } finally {
     lock.releaseLock();
   }
-  _kirimNotif(form, soal, isi);
   return { ok: true };
-}
-
-/**
- * Email ringkasan tiap ada jawaban baru, ke alamat di Script Properties EMAIL_NOTIF.
- * Kalau properti kosong atau kuota email habis, jawaban tetap tersimpan.
- */
-function _kirimNotif(form, soal, isi) {
-  try {
-    const tujuan = PropertiesService.getScriptProperties().getProperty('EMAIL_NOTIF');
-    if (!tujuan || !String(tujuan).trim()) return;
-    const baris = soal.map(function (q) {
-      const v = isi[q.id];
-      return q.label + '\n' + (Array.isArray(v) ? v.join(', ') : v || '-');
-    });
-    const total = _read(SHEETS.jawaban).filter(function (j) { return j['ID Form'] === form.ID; }).length;
-    MailApp.sendEmail({
-      to: String(tujuan).trim(),
-      subject: 'Jawaban baru: ' + form.Judul + ' (' + total + ' jawaban)',
-      body: 'Ada jawaban baru di form "' + form.Judul + '".\n\n' + baris.join('\n\n') +
-        '\n\nLihat semua jawaban di dashboard mentoring, mode pengurus, menu Form.',
-      name: 'Dashboard Mentoring Ashabul Istiqomah'
-    });
-  } catch (e) { /* notifikasi cuma bonus */ }
-}
-
-/** Jalankan sekali dari editor buat ngasih izin kirim email dan ngetes alamat EMAIL_NOTIF. */
-function tesEmailNotif() {
-  const tujuan = PropertiesService.getScriptProperties().getProperty('EMAIL_NOTIF');
-  if (!tujuan) throw new Error('Isi dulu Script Properties EMAIL_NOTIF.');
-  MailApp.sendEmail(tujuan, 'Tes notifikasi dashboard mentoring',
-    'Kalau email ini masuk, notifikasi jawaban form sudah jalan.');
-  return 'Email tes dikirim ke ' + tujuan;
 }
 
 /* ============================ WRITE: KEUANGAN ============================ */
