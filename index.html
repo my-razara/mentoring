@@ -486,6 +486,25 @@
   .fm .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
   .fm p{margin:5px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap;}
   .fm .aksi{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
+  .jenis-f{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin:0 6px 6px 0;}
+  .jenis-f.wajib{background:#DCEAF2;color:var(--primary);}
+  .jenis-f.ops-f{background:#EEF0F2;color:#5B6670;}
+  #bf_wajib{width:20px;height:20px;margin:2px 0 0;accent-color:var(--primary);flex-shrink:0;}
+  label.switch:has(#bf_wajib){display:flex;gap:10px;}
+  .tg-n{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin:0 0 6px;}
+  .tg-n.merah{background:#FBE1DD;color:#A3301F;}
+  .tg-n.oranye{background:#FCEBD2;color:#8A5410;}
+  .grup-f{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:7px;}
+  .grup-f span,.lain-f summary span{background:var(--primary);color:#fff;border-radius:20px;font-size:11.5px;padding:1px 8px;letter-spacing:0;}
+  .beres-f{background:#E3F4E9;border:1px solid #BFE3CC;color:#1F5A35;border-radius:var(--radius);padding:13px 14px;font-size:14px;font-weight:700;}
+  .lain-f{margin-top:18px;}
+  .lain-f summary{cursor:pointer;list-style:none;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    margin:0 0 10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .lain-f summary::-webkit-details-marker{display:none;}
+  .lain-f summary::before{content:'\25B8';font-size:12px;transition:transform .15s;}
+  .lain-f[open] summary::before{transform:rotate(90deg);}
+  .lain-f summary span{background:#8A97A1;}
+  .lain-f summary small{flex-basis:100%;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;padding-left:19px;}
   .pill.s-Buka{background:#D3E5F0;color:#093A50;}
   .pill.s-Tutup{background:#E3EAEF;color:#3A505C;}
   .pill.terisi{background:#DDEFE3;color:#1F5A35;}
@@ -2616,17 +2635,22 @@ function renderForm(){
     html += '<div class="empty">' + (pengurus() ? 'Belum ada form. Pencet "Buat form" buat mulai.' : 'Belum ada form yang perlu diisi.') + '</div>';
     el.innerHTML = html; return;
   }
-  html += list.map(function(f){
-    var buka = formBuka(f);
+  var kartu = function(f){
+    var buka = formBuka(f), sudah = terisi.indexOf(f.ID) > -1;
     var status = buka ? 'Buka' : 'Tutup';
+    var sisa = buka ? sisaHari(f.Tenggat) : null;
+    var tenggat = sisa === null ? '' : sisa === 0 ? '<span class="tg-n merah">Hari ini terakhir</span>'
+      : sisa === 1 ? '<span class="tg-n merah">Besok terakhir</span>'
+      : sisa <= 3 ? '<span class="tg-n oranye">Sisa ' + sisa + ' hari</span>' : '';
     var sub = [f.Pertanyaan.length + ' pertanyaan', f.Tenggat ? 'sampai ' + tanggal(f.Tenggat) : ''];
     if(pengurus()) sub.push(jawabanForm(f.ID).length + ' jawaban');
-    return '<div class="fm"><div class="head"><h3>' + esc(f.Judul) + '</h3>' +
-      (pengurus() ? '<span class="pill s-' + status + '">' + status + '</span>'
-        : (terisi.indexOf(f.ID) > -1 ? '<span class="pill terisi">Sudah diisi</span>' : '')) + '</div>' +
+    var pill = pengurus() ? '<span class="pill s-' + status + '">' + status + '</span>'
+      : sudah ? '<span class="pill terisi">Sudah diisi</span>' : !buka ? '<span class="pill s-Tutup">Ditutup</span>' : '';
+    return '<div class="fm"><div class="head"><div><span class="jenis-f ' + (formWajib(f) ? 'wajib' : 'ops-f') + '">' +
+      (formWajib(f) ? 'Wajib' : 'Opsional') + '</span>' + tenggat + '<h3>' + esc(f.Judul) + '</h3></div>' + pill + '</div>' +
       (f.Deskripsi ? '<p>' + esc(f.Deskripsi) + '</p>' : '') +
       '<p>' + esc(sub.filter(Boolean).join(' · ')) + '</p><div class="aksi">' +
-      (buka ? '<button class="btn sm" onclick="bukaIsiForm(\'' + f.ID + '\')">' + (terisi.indexOf(f.ID) > -1 ? 'Isi lagi' : 'Isi form') + '</button>' : '') +
+      (buka ? '<button class="btn sm' + (sudah ? ' ghost' : '') + '" onclick="bukaIsiForm(\'' + f.ID + '\')">' + (sudah ? 'Isi lagi' : 'Isi form') + '</button>' : '') +
       (pengurus() ?
         '<button class="btn ghost sm" onclick="bukaHasilForm(\'' + f.ID + '\')">Lihat jawaban</button>' +
         '<button class="btn ghost sm" onclick="bagikanForm(\'' + f.ID + '\')">Bagikan link</button>' +
@@ -2634,15 +2658,34 @@ function renderForm(){
         '<button class="btn ghost sm" onclick="gantiStatusForm(\'' + f.ID + '\')">' + (f.Status === 'Tutup' ? 'Buka lagi' : 'Tutup form') + '</button>' +
         '<button class="btn danger sm" onclick="hapusFormIni(\'' + f.ID + '\')">Hapus</button>' : '') +
       '</div></div>';
-  }).join('');
+  };
+  var perlu = formBaru().filter(function(f){ return list.indexOf(f) > -1; });
+  var lain = list.filter(function(f){ return perlu.indexOf(f) === -1; }).sort(function(a, b){
+    var sa = (formBuka(a) ? 0 : 2) + (terisi.indexOf(a.ID) > -1 ? 1 : 0), sb = (formBuka(b) ? 0 : 2) + (terisi.indexOf(b.ID) > -1 ? 1 : 0);
+    return sa - sb;
+  });
+  html += '<h3 class="grup-f">Perlu diisi' + (perlu.length ? ' <span>' + perlu.length + '</span>' : '') + '</h3>' +
+    (perlu.length ? perlu.map(kartu).join('') : '<div class="beres-f">Semua form wajib sudah kamu isi. Mantap!</div>');
+  if(lain.length){
+    var bukaLain = !perlu.length || pengurus();
+    html += '<details class="lain-f"' + (bukaLain ? ' open' : '') + '><summary>Form lainnya <span>' + lain.length + '</span>' +
+      '<small>' + (pengurus() ? 'Opsional, sudah diisi, atau sudah ditutup' : 'Opsional atau sudah kamu isi') + '</small></summary>' + lain.map(kartu).join('') + '</details>';
+  }
   el.innerHTML = html;
 }
 
 /* ----- pengingat form yang belum diisi ----- */
+function formWajib(f){ return f.Wajib !== 'Tidak'; }
+function sisaHari(tgl){
+  if(!tgl) return null;
+  var a = new Date(kodeTgl(new Date()) + 'T00:00:00'), b = new Date(tgl + 'T00:00:00');
+  return Math.round((b - a) / 864e5);
+}
 function formBaru(){
   if(!DATA || !DATA.form) return [];
   var t = formTerisi();
-  return DATA.form.filter(function(f){ return formBuka(f) && t.indexOf(f.ID) === -1; });
+  return DATA.form.filter(function(f){ return formBuka(f) && formWajib(f) && t.indexOf(f.ID) === -1; })
+    .sort(function(a, b){ return (a.Tenggat || '9999') < (b.Tenggat || '9999') ? -1 : 1; });
 }
 function jmlFormBaru(){ return formBaru().length; }
 var ikonForm = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg>';
@@ -2731,11 +2774,12 @@ function kirimIsiForm(id){
 function soalBaru(tipe){ return { id: 'q' + Date.now().toString(36) + Math.floor(Math.random() * 99), label: '', tipe: tipe || 'singkat', opsi: [], wajib: false }; }
 function bukaBuatForm(id, templat){
   var f = id ? (DATA.form || []).filter(function(x){ return x.ID === id; })[0] : null;
-  drafForm = f ? JSON.parse(JSON.stringify({ id: f.ID, judul: f.Judul, deskripsi: f.Deskripsi || '', tenggat: f.Tenggat || '', status: f.Status, pertanyaan: f.Pertanyaan }))
+  drafForm = f ? JSON.parse(JSON.stringify({ id: f.ID, judul: f.Judul, deskripsi: f.Deskripsi || '', tenggat: f.Tenggat || '', status: f.Status, wajibIsi: formWajib(f), pertanyaan: f.Pertanyaan }))
     : templat ? { id: '', judul: String(templat.judul || ''), deskripsi: String(templat.deskripsi || ''), tenggat: String(templat.tenggat || ''), status: 'Buka',
+        wajibIsi: templat.wajibIsi !== false,
         pertanyaan: (templat.pertanyaan || []).map(function(q, i){ return { id: String(q.id || ('q' + (i + 1))), label: String(q.label || ''),
           tipe: TIPE[q.tipe] ? q.tipe : 'singkat', opsi: Array.isArray(q.opsi) ? q.opsi.map(String) : [], wajib: !!q.wajib }; }) }
-    : { id: '', judul: '', deskripsi: '', tenggat: '', status: 'Buka', pertanyaan: [ { id: 'nama', label: 'Nama', tipe: 'singkat', opsi: [], wajib: true } ] };
+    : { id: '', judul: '', deskripsi: '', tenggat: '', status: 'Buka', wajibIsi: true, pertanyaan: [ { id: 'nama', label: 'Nama', tipe: 'singkat', opsi: [], wajib: true } ] };
   document.getElementById('buatJudul').textContent = f ? 'Edit form' : 'Form baru';
   document.getElementById('buatFormP').hidden = false;
   gambarBuatForm();
@@ -2745,6 +2789,7 @@ function ambilDraf(){
   if(!drafForm) return;
   var g = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
   drafForm.judul = g('bf_judul'); drafForm.deskripsi = g('bf_desk'); drafForm.tenggat = g('bf_tenggat');
+  var wf = document.getElementById('bf_wajib'); if(wf) drafForm.wajibIsi = wf.checked;
   drafForm.pertanyaan.forEach(function(q, i){
     q.label = g('bq_label_' + i);
     q.tipe = g('bq_tipe_' + i) || q.tipe;
@@ -2759,7 +2804,9 @@ function gambarBuatForm(){
   document.getElementById('buatBody').innerHTML = '<div class="block">' +
     '<div class="field"><label for="bf_judul">Judul form</label><input id="bf_judul" value="' + esc(d.judul) + '" placeholder="Konfirmasi hadir mentoring online"></div>' +
     '<div class="field"><label for="bf_desk">Keterangan (opsional)</label><textarea id="bf_desk" rows="2" placeholder="Jelasin singkat buat apa form ini">' + esc(d.deskripsi) + '</textarea></div>' +
-    '<div class="field" style="margin-bottom:0"><label for="bf_tenggat">Batas isi (opsional)</label><input id="bf_tenggat" type="date" value="' + esc(d.tenggat) + '"></div></div>' +
+    '<div class="field"><label for="bf_tenggat">Batas isi (opsional)</label><input id="bf_tenggat" type="date" value="' + esc(d.tenggat) + '"></div>' +
+    '<label class="switch" style="align-items:flex-start"><input type="checkbox" id="bf_wajib"' + (d.wajibIsi !== false ? ' checked' : '') + '>' +
+    '<span><b>Wajib diisi semua anggota</b><br><small style="color:var(--muted)">Masuk pengingat, tanda di menu Form, dan notif H-1 tenggat. Matikan buat form opsional kayak usulan atau saran.</small></span></label></div>' +
     '<div class="block"><h4>Pertanyaan</h4>' + d.pertanyaan.map(function(q, i){
       var pakaiOpsi = q.tipe === 'pilihan' || q.tipe === 'centang';
       return '<div class="soal-edit"><div class="baris"><input class="lbl-in" id="bq_label_' + i + '" value="' + esc(q.label) + '" placeholder="Tulis pertanyaan">' +
@@ -2800,7 +2847,7 @@ function simpanFormIni(){
 }
 function gantiStatusForm(id){
   var f = DATA.form.filter(function(x){ return x.ID === id; })[0]; if(!f) return;
-  var d = { id: f.ID, judul: f.Judul, deskripsi: f.Deskripsi, tenggat: f.Tenggat, pertanyaan: f.Pertanyaan, status: f.Status === 'Tutup' ? 'Buka' : 'Tutup' };
+  var d = { id: f.ID, judul: f.Judul, deskripsi: f.Deskripsi, tenggat: f.Tenggat, pertanyaan: f.Pertanyaan, wajibIsi: formWajib(f), status: f.Status === 'Tutup' ? 'Buka' : 'Tutup' };
   call('simpanForm', [JSON.stringify(d), KODE]).then(function(res){
     segarkan(res); toast(d.status === 'Tutup' ? 'Form ditutup' : 'Form dibuka lagi');
   }).catch(gagal);

@@ -6,16 +6,69 @@
   "status": "Buka",
   "tenggat": "",
   "pertanyaan": [
-   { "id": "nama", "label": "Nama pengusul", "tipe": "singkat", "wajib": true },
-   { "id": "kegiatan", "label": "Nama kegiatan", "tipe": "singkat", "wajib": true },
-   { "id": "kategori", "label": "Jenis kegiatan", "tipe": "pilihan",
-     "opsi": ["Mentoring Rutin", "Olahraga", "Nongkrong", "Milad", "Sosial", "Keagamaan", "Lainnya"], "wajib": true },
-   { "id": "tanggal", "label": "Usulan tanggal", "tipe": "tanggal", "wajib": false },
-   { "id": "waktu", "label": "Usulan jam", "tipe": "singkat", "wajib": false },
-   { "id": "lokasi", "label": "Usulan tempat", "tipe": "singkat", "wajib": false },
-   { "id": "pj", "label": "Siap jadi penanggung jawab?", "tipe": "pilihan",
-     "opsi": ["Siap, saya yang pegang", "Siap bantu, tapi bukan PJ", "Belum bisa"], "wajib": true },
-   { "id": "detail", "label": "Gambaran acara & kebutuhannya", "tipe": "paragraf", "wajib": false }
-  ]
+   {
+    "id": "nama",
+    "label": "Nama pengusul",
+    "tipe": "singkat",
+    "wajib": true
+   },
+   {
+    "id": "kegiatan",
+    "label": "Nama kegiatan",
+    "tipe": "singkat",
+    "wajib": true
+   },
+   {
+    "id": "kategori",
+    "label": "Jenis kegiatan",
+    "tipe": "pilihan",
+    "opsi": [
+     "Mentoring Rutin",
+     "Olahraga",
+     "Nongkrong",
+     "Milad",
+     "Sosial",
+     "Keagamaan",
+     "Lainnya"
+    ],
+    "wajib": true
+   },
+   {
+    "id": "tanggal",
+    "label": "Usulan tanggal",
+    "tipe": "tanggal",
+    "wajib": false
+   },
+   {
+    "id": "waktu",
+    "label": "Usulan jam",
+    "tipe": "singkat",
+    "wajib": false
+   },
+   {
+    "id": "lokasi",
+    "label": "Usulan tempat",
+    "tipe": "singkat",
+    "wajib": false
+   },
+   {
+    "id": "pj",
+    "label": "Siap jadi penanggung jawab?",
+    "tipe": "pilihan",
+    "opsi": [
+     "Siap, saya yang pegang",
+     "Siap bantu, tapi bukan PJ",
+     "Belum bisa"
+    ],
+    "wajib": true
+   },
+   {
+    "id": "detail",
+    "label": "Gambaran acara & kebutuhannya",
+    "tipe": "paragraf",
+    "wajib": false
+   }
+  ],
+  "wajibIsi": false
  }
 }

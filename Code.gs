@@ -40,7 +40,7 @@ const HEADERS = {
   Catatan: ['ID', 'Tanggal', 'Judul', 'Isi', 'Pencatat', 'ID Program'],
   Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal', 'Jenis', 'File'],
   Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
-  Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat'],
+  Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat', 'Wajib'],
   Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi'],
   Notif: ['Token', 'Kota', 'Kategori', 'Diupdate']
 };
@@ -900,12 +900,18 @@ function simpanForm(payload, kode) {
     data.status === 'Tutup' ? 'Tutup' : 'Buka', String(data.tenggat || ''), dibuat
   ];
   const lamaStatus = row > 0 ? String(sheet.getRange(row, 5).getValue()).trim() : '';
+  // Wajib: Ya = diingetin ke semua anggota; Tidak = opsional (misal usulan kegiatan)
+  if (String(sheet.getRange(1, 8).getValue()).trim() !== 'Wajib') sheet.getRange(1, 8).setValues([['Wajib']]);
+  const lamaWajib = row > 0 ? String(sheet.getRange(row, 8).getValue()).trim() : '';
+  const wajib = data.wajibIsi === undefined || data.wajibIsi === null ? (lamaWajib || 'Ya') : (data.wajibIsi === false || data.wajibIsi === 'Tidak' ? 'Tidak' : 'Ya');
+  baris.push(wajib);
   if (row < 0) row = sheet.getLastRow() + 1;
   sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
   sheet.getRange(row, 6, 1, 2).setNumberFormat('@');
   if (baris[4] === 'Buka' && lamaStatus !== 'Buka') {
     _antriNotif('form', '📝 Form baru: ' + judul,
-      (baris[5] ? 'Diisi sebelum ' + _tglIndo(baris[5]) + '. ' : '') + 'Yuk isi sekarang, cuma sebentar.',
+      wajib === 'Tidak' ? 'Opsional, isi kalau ada yang mau disampaikan.'
+        : (baris[5] ? 'Wajib diisi sebelum ' + _tglIndo(baris[5]) + '. ' : 'Wajib diisi semua anggota. ') + 'Yuk isi sekarang, cuma sebentar.',
       './#form=' + baris[0], 'form-' + baris[0]);
   }
   return getData();
@@ -1506,7 +1512,7 @@ function _cekTenggatForm(pesan, terkirim, sekarang) {
   if (!_waktunya(t, sekarang)) return;
   rows.forEach(function (r) {
     const id = _cell(r[0]), judul = _cell(r[1]), status = _cell(r[4]), tenggat = _cell(r[5]);
-    if (!id || status === 'Tutup' || tenggat !== besok) return;
+    if (!id || status === 'Tutup' || tenggat !== besok || _cell(r[7]) === 'Tidak') return;
     if (!_tandai(terkirim, 'f1|' + id + '|' + tenggat, sekarang)) return;
     pesan.push({ kat: 'form', judul: '📝 Form "' + judul + '" ditutup besok',
       isi: 'Belum isi? Yuk isi sekarang. Kalau sudah, abaikan aja.', url: './#form=' + id, tag: 'form-' + id, ttl: 43200 });
