@@ -29,7 +29,8 @@ const SHEETS = {
   form: 'Form',
   jawaban: 'Jawaban',
   notif: 'Notif',
-  usulan: 'Usulan'
+  usulan: 'Usulan',
+  hadir: 'Kehadiran'
 };
 
 const HEADERS = {
@@ -44,7 +45,8 @@ const HEADERS = {
   Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat', 'Wajib'],
   Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi'],
   Notif: ['Token', 'Kota', 'Kategori', 'Diupdate'],
-  Usulan: ['ID', 'Waktu', 'Nama', 'Kegiatan', 'Kategori', 'Tanggal', 'Jam', 'Lokasi', 'PJ', 'Detail', 'Status', 'ID Program']
+  Usulan: ['ID', 'Waktu', 'Nama', 'Kegiatan', 'Kategori', 'Tanggal', 'Jam', 'Lokasi', 'PJ', 'Detail', 'Status', 'ID Program'],
+  Kehadiran: ['ID', 'ID Program', 'Nama', 'RSVP', 'Hadir', 'Waktu', 'Cara']
 };
 
 const TIPE_SOAL = ['singkat', 'paragraf', 'pilihan', 'centang', 'tanggal'];
@@ -78,11 +80,12 @@ const API_FUNGSI = [
   'simpanForm', 'hapusForm', 'kirimJawaban',
   'daftarNotif', 'hapusNotif', 'tesNotif',
   'mulaiUnggah', 'unggahPotong', 'catatUnggahan',
-  'kirimUsulan', 'statusUsulan', 'hapusUsulan'
+  'kirimUsulan', 'statusUsulan', 'hapusUsulan',
+  'rsvp', 'absen', 'absenManual', 'kunciHadir'
 ];
 
 // fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
-const TANPA_BUANG_CACHE = ['getData', 'cekKode', 'daftarNotif', 'hapusNotif', 'tesNotif', 'mulaiUnggah', 'unggahPotong'];
+const TANPA_BUANG_CACHE = ['getData', 'cekKode', 'daftarNotif', 'hapusNotif', 'tesNotif', 'mulaiUnggah', 'unggahPotong', 'kunciHadir'];
 
 function _json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -598,6 +601,9 @@ function _bacaSemua() {
       try { isi = JSON.parse(j.Isi || '{}'); } catch (e) { isi = {}; }
       return { ID: j.ID, 'ID Form': j['ID Form'], Waktu: j.Waktu, Isi: isi };
     }),
+    kehadiran: _read(SHEETS.hadir).map(function (h) {
+      return { 'ID Program': h['ID Program'], Nama: h.Nama, RSVP: h.RSVP, Hadir: h.Hadir, Waktu: h.Waktu, Cara: h.Cara };
+    }),
     usulan: _read(SHEETS.usulan).sort(function (a, b) {
       return String(b.Waktu || '').localeCompare(String(a.Waktu || ''));
     }),
@@ -705,6 +711,7 @@ function hapusProgram(id, kode) {
   if (row > 0) _sheet(SHEETS.program).deleteRow(row);
   _hapusAnak(SHEETS.rundown, id);
   _hapusAnak(SHEETS.persiapan, id);
+  if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.hadir)) _hapusAnak(SHEETS.hadir, id);
   return getData();
 }
 
@@ -1485,7 +1492,7 @@ function _cekKegiatan(pesan, terkirim, sekarang) {
       const t = _jadiTanggal(hariIni, JAM_PENGINGAT_BESOK, ZONA_ACARA);
       if (_waktunya(t, sekarang) && _tandai(terkirim, 'k1|' + id + '|' + mulai, sekarang)) {
         pesan.push({ kat: 'kegiatan', judul: '⏰ Besok: ' + nama,
-          isi: [jam ? 'Mulai ' + jam + ' WIB' : _tglIndo(mulai), lokasi].filter(Boolean).join(' · ') + '. Jangan lupa ya!',
+          isi: [jam ? 'Mulai ' + jam + ' WIB' : _tglIndo(mulai), lokasi].filter(Boolean).join(' · ') + '. Jangan lupa konfirmasi hadir di aplikasi ya!',
           url: url, tag: 'acara-' + id, ttl: 43200 });
       }
     }
@@ -1494,7 +1501,7 @@ function _cekKegiatan(pesan, terkirim, sekarang) {
         const t = new Date(_jadiTanggal(mulai, jam, ZONA_ACARA).getTime() - 3600000);
         if (_waktunya(t, sekarang) && _tandai(terkirim, 'k0|' + id + '|' + mulai, sekarang)) {
           pesan.push({ kat: 'kegiatan', judul: '⏰ 1 jam lagi: ' + nama,
-            isi: ['Mulai ' + jam + ' WIB', lokasi].filter(Boolean).join(' · ') + '. Siap-siap berangkat ya!',
+            isi: ['Mulai ' + jam + ' WIB', lokasi].filter(Boolean).join(' · ') + '. Siap-siap berangkat, nanti absen pakai kode hadir ya!',
             url: url, tag: 'acara-' + id, ttl: 3600 });
         }
       } else {
@@ -1651,5 +1658,139 @@ function hapusUsulan(id, kode) {
   _guard(kode);
   const row = _findRow(SHEETS.usulan, id);
   if (row > 0) _sheet(SHEETS.usulan).deleteRow(row);
+  return getData();
+}
+
+/* ============================ KEHADIRAN ============================ */
+/*
+ * - RSVP: anggota konfirmasi Hadir / Ragu / Tidak sebelum acara.
+ * - Absen: di hari acara, anggota masukin kode 4 angka dari HP pengurus.
+ *   Kode berganti tiap 30 detik (HMAC dari kunci rahasia per program), jadi
+ *   nggak bisa dititip dari rumah. Kunci cuma dikasih ke pengurus.
+ * - Pengurus bisa absen manual (HP anggota mati, lupa, dll).
+ */
+
+const RSVP_LIST = ['Hadir', 'Ragu', 'Tidak'];
+const DETIK_KODE = 30;
+const BATAS_SALAH_ABSEN = 5;
+
+function _namaAnggota(nama) {
+  nama = String(nama || '').trim();
+  const a = _read(SHEETS.anggota).filter(function (x) { return x.Nama === nama && x.Aktif !== 'Tidak'; })[0];
+  if (!a) throw new Error('Nama "' + nama + '" nggak ada di daftar anggota aktif.');
+  return a.Nama;
+}
+
+function _program(id) {
+  const p = _read(SHEETS.program).filter(function (x) { return x.ID === id; })[0];
+  if (!p) throw new Error('Program tidak ditemukan.');
+  return p;
+}
+
+function _simpanHadir(idProgram, nama, ubah) {
+  const lock = LockService.getScriptLock();
+  const sudah = lock.hasLock();
+  if (!sudah) lock.waitLock(20000);
+  try {
+    const sheet = _sheet(SHEETS.hadir);
+    const n = sheet.getLastRow() - 1;
+    let row = -1, lama = ['', idProgram, nama, '', '', '', ''];
+    if (n > 0) {
+      const v = sheet.getRange(2, 1, n, 7).getValues();
+      for (let i = 0; i < v.length; i++) {
+        if (String(v[i][1]).trim() === idProgram && String(v[i][2]).trim() === nama) { row = i + 2; lama = v[i].map(_cell); break; }
+      }
+    }
+    if (!lama[0]) lama[0] = _newId('HD');
+    ubah(lama);
+    if (row < 0) row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, 7).setValues([lama]);
+    sheet.getRange(row, 6).setNumberFormat('@');
+  } finally {
+    if (!sudah) lock.releaseLock();
+  }
+}
+
+function rsvp(idProgram, nama, pilihan) {
+  nama = _namaAnggota(nama);
+  const p = _program(idProgram);
+  if (RSVP_LIST.indexOf(pilihan) === -1) throw new Error('Pilihan tidak dikenal.');
+  if (p.Status === 'Selesai' || p.Status === 'Batal') throw new Error('Program ini sudah ' + p.Status.toLowerCase() + '.');
+  _simpanHadir(idProgram, nama, function (r) { r[3] = pilihan; });
+  return getData();
+}
+
+function _rahasiaHadir() {
+  const p = _prop();
+  let r = p.getProperty('RAHASIA_HADIR');
+  if (!r) { r = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('RAHASIA_HADIR', r); }
+  return r;
+}
+
+function _hex(bytes) {
+  return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+function _kunciProgram(idProgram) {
+  return _hex(Utilities.computeHmacSha256Signature(String(idProgram), _rahasiaHadir()));
+}
+
+// kode 4 angka untuk satu "slot" waktu 30 detik (sama persis dengan hitungan di aplikasi)
+function _kodeSlot(kunci, slot) {
+  const b = Utilities.computeHmacSha256Signature(String(slot), kunci);
+  const angka = ((b[0] & 255) * 16777216 + (b[1] & 255) * 65536 + (b[2] & 255) * 256 + (b[3] & 255)) % 10000;
+  return ('000' + angka).slice(-4);
+}
+
+/** Pengurus ambil kunci buat nampilin kode hadir di HP-nya. */
+function kunciHadir(idProgram, kode) {
+  _guard(kode);
+  _program(idProgram);
+  return { kunci: _kunciProgram(idProgram), detik: DETIK_KODE };
+}
+
+function _hariAcara(p) {
+  const hariIni = Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd');
+  const mulai = p['Tanggal Mulai'], selesai = p['Tanggal Selesai'] || mulai;
+  return !!mulai && hariIni >= mulai && hariIni <= selesai;
+}
+
+function absen(idProgram, nama, kodeHadir) {
+  nama = _namaAnggota(nama);
+  const p = _program(idProgram);
+  if (p.Status === 'Batal') throw new Error('Program ini dibatalkan.');
+  if (!_hariAcara(p)) throw new Error('Absen cuma bisa di hari acara.');
+  const c = CacheService.getScriptCache();
+  const kunciSalah = 'absen_salah_' + idProgram + '_' + nama;
+  const salah = Number(c.get(kunciSalah) || 0);
+  if (salah >= BATAS_SALAH_ABSEN) throw new Error('Kebanyakan salah kode. Tunggu 10 menit atau minta pengurus absenin manual.');
+  const k = String(kodeHadir || '').replace(/\D/g, '');
+  const kunci = _kunciProgram(idProgram);
+  const slot = Math.floor(Date.now() / 1000 / DETIK_KODE);
+  const cocok = [slot, slot - 1, slot + 1].some(function (s) { return _kodeSlot(kunci, s) === k; });
+  if (!cocok) {
+    c.put(kunciSalah, String(salah + 1), 600);
+    throw new Error('Kode salah atau sudah ganti. Coba lihat kode terbaru di HP pengurus.');
+  }
+  c.remove(kunciSalah);
+  const waktu = Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm');
+  _simpanHadir(idProgram, nama, function (r) {
+    if (r[4] === 'Ya') return;
+    r[4] = 'Ya'; r[5] = waktu; r[6] = 'kode';
+    if (!r[3]) r[3] = 'Hadir';
+  });
+  return getData();
+}
+
+function absenManual(idProgram, nama, hadir, kode) {
+  _guard(kode);
+  nama = String(nama || '').trim();
+  if (!nama) throw new Error('Nama kosong.');
+  _program(idProgram);
+  const waktu = Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm');
+  _simpanHadir(idProgram, nama, function (r) {
+    if (hadir) { if (r[4] !== 'Ya') { r[4] = 'Ya'; r[5] = waktu; r[6] = 'manual'; } }
+    else { r[4] = ''; r[5] = ''; r[6] = ''; }
+  });
   return getData();
 }

@@ -524,6 +524,43 @@
   .fm .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
   .fm p{margin:5px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap;}
   .fm .aksi{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
+  .hd-rsvp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px;}
+  .hd-rsvp button{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 4px;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;}
+  .hd-rsvp button.on.Hadir{background:#D9F2E2;border-color:#2E9E5B;color:#1B6B3C;}
+  .hd-rsvp button.on.Ragu{background:#FBEFD0;border-color:#D9A21B;color:#7A5B12;}
+  .hd-rsvp button.on.Tidak{background:#FBE7E4;border-color:#D64533;color:#8A2A1D;}
+  .hd-saya{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .hd-saya button{background:none;border:none;color:var(--primary);font-weight:700;font-size:13px;padding:0;cursor:pointer;}
+  .hd-ok{background:#E3F4E9;border:1px solid #BFE3CC;color:#1F5A35;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;margin:8px 0;}
+  .hd-ringkas{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:10px;}
+  .hd-ringkas b{color:var(--ink);}
+  .hd-nama{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .hd-nama span{background:#EEF4F7;border-radius:20px;padding:4px 10px;font-size:12.5px;font-weight:600;}
+  .hd-nama span.y{background:#D9F2E2;color:#1B6B3C;}
+  .hd-det summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--primary);margin-top:10px;}
+  .hd-det h5{margin:10px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}
+  .hd-aksi{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+  .kode-hd{font-size:38px;font-weight:800;letter-spacing:.35em;text-align:center;padding-left:.35em !important;font-variant-numeric:tabular-nums;}
+  .nama-list{display:flex;flex-direction:column;max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:0 0 12px;}
+  .nama-list button,.nama-list label{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:none;border-top:1px solid var(--line);
+    padding:11px 13px;font-size:14.5px;font-weight:600;color:var(--ink);cursor:pointer;}
+  .nama-list > :first-child{border-top:none;}
+  .nama-list input{width:19px;height:19px;accent-color:#2E9E5B;flex-shrink:0;}
+  .nama-list small{margin-left:auto;color:var(--muted);font-weight:500;font-size:12px;}
+  .layar-kode{position:fixed;inset:0;z-index:85;background:radial-gradient(circle at 50% 40%,#0B3448,#051D29 60%,#03141C);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;}
+  .layar-kode[hidden]{display:none;}
+  .layar-kode h2{margin:0;font-size:18px;font-weight:700;color:#CFE2EE;}
+  .layar-kode .angka{font-size:clamp(64px,22vw,140px);font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;line-height:1;}
+  .layar-kode .sisa{width:min(320px,80vw);height:6px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;}
+  .layar-kode .sisa i{display:block;height:100%;background:linear-gradient(90deg,#2E7BD6,#F6B82B);transition:width 1s linear;}
+  .layar-kode p{margin:0;font-size:14px;color:#A9BCC7;max-width:340px;}
+  .layar-kode .tb{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:12px;padding:11px 20px;font-weight:700;font-size:14px;}
+  .rekap-i{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;}
+  .rekap-i:first-child{border-top:none;}
+  .rekap-i .bar{grid-column:1 / -1;height:6px;border-radius:6px;background:#E3EAEF;overflow:hidden;}
+  .rekap-i .bar i{display:block;height:100%;background:#2E9E5B;}
+  .rekap-i.saya b{color:var(--primary);}
   .usulan{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
   .usulan .kepala{display:flex;align-items:center;gap:10px;}
   .usulan .kepala .tx{flex:1;min-width:0;}
@@ -827,6 +864,7 @@
 
   <div id="app" hidden>
     <section class="page" id="page-program">
+      <div id="hadirNotice"></div>
       <div id="formNotice"></div>
       <div class="install-card notif-card" id="notifCard" hidden>
         <div><b>Nyalakan notifikasi</b><span>Alarm kegiatan, form baru, dan waktu adzan.</span></div>
@@ -906,6 +944,15 @@
 
 <div class="overlay dlg-wrap" id="dlg" hidden onclick="if(event.target===this)tutupDlg()">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgJudul"><div id="dlgIsi"></div></div>
+</div>
+
+<div class="layar-kode" id="layarKode" hidden role="dialog" aria-modal="true" aria-label="Kode hadir">
+  <h2 id="lkJudul"></h2>
+  <p>Kode hadir · tunjukin ke anggota</p>
+  <div class="angka" id="lkAngka">----</div>
+  <div class="sisa"><i id="lkSisa"></i></div>
+  <p id="lkInfo">Kode ganti tiap 30 detik. Anggota buka aplikasi → program ini → Absen sekarang.</p>
+  <button class="tb" onclick="tutupLayarKode()">Tutup</button>
 </div>
 
 <div class="lihat" id="lihat" hidden role="dialog" aria-modal="true" aria-label="Lihat dokumentasi">
@@ -1491,6 +1538,10 @@ function bukaLainnya(){
       '<span class="tx">Kelola anggota</span><span class="pan">&#8250;</span></button>'
     : '<button class="menu-i emas" onclick="tutup(\'lainnya\');toggleKode()">' + ik('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') +
       '<span class="tx">Masuk sebagai pengurus<small>Buat nambah dan ngedit data</small></span><span class="pan">&#8250;</span></button>';
+  akun += '<button class="menu-i" onclick="tutup(\'lainnya\');pilihNama()">' + ik('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') +
+    '<span class="tx">Nama kamu<small>' + esc(saya() || 'Belum dipilih') + '</small></span><span class="pan">&#8250;</span></button>' +
+    '<button class="menu-i" onclick="tutup(\'lainnya\');bukaRekap()">' + ik('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') +
+    '<span class="tx">Rekap kehadiran</span><span class="pan">&#8250;</span></button>';
   akun += '<button class="menu-i" onclick="tutup(\'lainnya\');bukaNotif()">' + ik('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') +
     '<span class="tx">Notifikasi<small>' + (notifNyala() ? 'Nyala' : 'Belum dinyalakan') + '</small></span><span class="pan">&#8250;</span></button>';
   if(promptInstall) akun += '<button class="menu-i" onclick="tutup(\'lainnya\');pasangApp()">' + ik('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') +
@@ -1554,6 +1605,7 @@ function render(){
 
   renderKal();
   renderUsulan();
+  renderNoticeHadir();
   renderProfil();
   renderPengurus();
   renderKeuangan();
@@ -2381,6 +2433,7 @@ function bukaDetail(id, diam){
   if(x.Tujuan) html += '<p style="margin:12px 0 0;font-size:14px">' + esc(x.Tujuan) + '</p>';
   if(x.Catatan) html += '<p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)">' + esc(x.Catatan) + '</p>';
   html += '</div>';
+  html += blokHadir(x);
 
   /* rundown */
   html += '<div class="block"><h4>Rundown acara</h4>';
@@ -2695,9 +2748,198 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Enter' && dlgEnter && !document.getElementById('dlg').hidden){ e.preventDefault(); dlgEnter(); return; }
   if(e.key === 'Escape'){
     if(!document.getElementById('dlg').hidden){ tutupDlg(); return; }
+    if(!document.getElementById('layarKode').hidden){ tutupLayarKode(); return; }
     ['form','detail','anggota','fotoBox','isiFormP','buatFormP','hasilFormP','lainnya'].forEach(tutup);
   }
 });
+
+/* ---------------- kehadiran ---------------- */
+function anggotaAktif(){ return (DATA.anggota || []).filter(function(a){ return a.Nama && a.Aktif !== 'Tidak'; }).map(function(a){ return a.Nama; }); }
+function saya(){
+  var n = ''; try { n = localStorage.getItem('ai_saya') || ''; } catch(e){}
+  return DATA && anggotaAktif().indexOf(n) > -1 ? n : '';
+}
+function hadirProgram(id){ return (DATA.kehadiran || []).filter(function(h){ return h['ID Program'] === id; }); }
+function hariAcara(x){
+  var t = kodeTgl(new Date()), m = x['Tanggal Mulai'], s = x['Tanggal Selesai'] || m;
+  return !!m && t >= m && t <= s && x.Status !== 'Batal';
+}
+function acaraLewat(x){
+  var s = x['Tanggal Selesai'] || x['Tanggal Mulai'];
+  return x.Status === 'Selesai' || (!!s && s < kodeTgl(new Date()));
+}
+function pilihNama(lanjut){
+  var list = anggotaAktif(), kini = saya();
+  if(!list.length){ toast('Daftar anggota masih kosong. Minta pengurus isi dulu.', true); return; }
+  bukaDlg('<h3 id="dlgJudul">Kamu siapa?</h3><p>Pilih nama kamu sekali aja, buat konfirmasi hadir dan absen. Kesimpan di HP ini.</p>' +
+    (list.length > 8 ? '<div class="field"><input id="cariNama" placeholder="Cari nama" oninput="saringNama(this.value)"></div>' : '') +
+    '<div class="nama-list" id="namaList">' + list.map(function(n){
+      return '<button data-n="' + esc(n.toLowerCase()) + '" onclick="setSaya(this.textContent)">' + esc(n) + (n === kini ? '<small>dipilih</small>' : '') + '</button>';
+    }).join('') + '</div><p style="font-size:12.5px">Nama kamu belum ada? Minta pengurus tambahin di Kelola anggota.</p>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button></div>', 'cariNama', true);
+  pilihNama._lanjut = lanjut || null;
+}
+function saringNama(q){
+  q = String(q || '').toLowerCase();
+  [].forEach.call(document.querySelectorAll('#namaList button'), function(b){ b.hidden = b.getAttribute('data-n').indexOf(q) === -1; });
+}
+function setSaya(n){
+  n = String(n).replace(/dipilih$/, '').trim();
+  try { localStorage.setItem('ai_saya', n); } catch(e){}
+  tutupDlg(); toast('Halo, ' + n + '!');
+  var l = pilihNama._lanjut; pilihNama._lanjut = null;
+  if(l) l(); else { render(); if(aktif) bukaDetail(aktif, true); }
+}
+function pastikanNama(lanjut){ if(saya()) lanjut(); else pilihNama(lanjut); }
+function blokHadir(x){
+  if(x.Status === 'Batal') return '';
+  var h = hadirProgram(x.ID), me = saya(), mine = me ? h.filter(function(r){ return r.Nama === me; })[0] : null;
+  var hariH = hariAcara(x), lewat = acaraLewat(x) && !hariH;
+  var hadir = h.filter(function(r){ return r.Hadir === 'Ya'; });
+  var html = '<div class="block"><h4>Kehadiran</h4>';
+  if(hariH){
+    html += mine && mine.Hadir === 'Ya' ? '<div class="hd-ok">✓ ' + esc(me) + ', kamu sudah absen' + (mine.Waktu ? ' jam ' + esc(mine.Waktu.slice(11)) : '') + '</div>'
+      : '<button class="btn" style="width:100%;margin:6px 0" onclick="bukaAbsen(\'' + x.ID + '\')">Absen sekarang</button>';
+  }
+  if(!lewat && !(hariH && mine && mine.Hadir === 'Ya')){
+    var pil = mine ? mine.RSVP : '';
+    html += '<div class="hd-saya">' + (me ? 'Kamu (' + esc(me) + ') ikut?' : 'Kamu ikut?') +
+      (me ? ' <button onclick="pilihNama()">ganti nama</button>' : '') + '</div>' +
+      '<div class="hd-rsvp">' + [['Hadir', 'Hadir'], ['Ragu', 'Belum tahu'], ['Tidak', 'Nggak bisa']].map(function(o){
+        return '<button class="' + o[0] + (pil === o[0] ? ' on' : '') + '" onclick="kirimRsvp(\'' + x.ID + '\',\'' + o[0] + '\')">' + o[1] + '</button>';
+      }).join('') + '</div>';
+  }
+  var semua = anggotaAktif();
+  var grup = function(f){ return h.filter(f).map(function(r){ return r.Nama; }); };
+  var gH = grup(function(r){ return r.RSVP === 'Hadir'; }), gR = grup(function(r){ return r.RSVP === 'Ragu'; }), gT = grup(function(r){ return r.RSVP === 'Tidak'; });
+  var sudahJawab = gH.concat(gR, gT), belum = semua.filter(function(n){ return sudahJawab.indexOf(n) === -1; });
+  var chip = function(l, cls){ return l.length ? '<div class="hd-nama">' + l.map(function(n){ return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(n) + '</span>'; }).join('') + '</div>' : '<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">-</p>'; };
+  if(lewat || hariH){
+    html += '<div class="hd-ringkas"><span><b>' + hadir.length + '</b> sudah absen</span>' + (semua.length ? '<span>dari ' + semua.length + ' anggota</span>' : '') + '</div>' +
+      (hadir.length ? chip(hadir.map(function(r){ return r.Nama; }), 'y') : '');
+  }
+  if(!lewat){
+    html += '<div class="hd-ringkas"><span><b>' + gH.length + '</b> hadir</span><span><b>' + gR.length + '</b> belum tahu</span><span><b>' + gT.length + '</b> nggak bisa</span>' +
+      '<span><b>' + belum.length + '</b> belum jawab</span></div>' +
+      '<details class="hd-det"><summary>Lihat nama</summary><h5>Hadir</h5>' + chip(gH) + '<h5>Belum tahu</h5>' + chip(gR) +
+      '<h5>Nggak bisa</h5>' + chip(gT) + '<h5>Belum jawab</h5>' + chip(belum) + '</details>';
+  }
+  if(pengurus()){
+    html += '<div class="hd-aksi">' + (hariH ? '<button class="btn sm" onclick="layarKode(\'' + x.ID + '\')">Tampilkan kode hadir</button>' : '') +
+      '<button class="btn ghost sm" onclick="absenManualDlg(\'' + x.ID + '\')">Absen manual</button></div>';
+  }
+  return html + '</div>';
+}
+function kirimRsvp(id, pil){
+  pastikanNama(function(){
+    call('rsvp', [id, saya(), pil]).then(function(d){
+      segarkan(d); toast(pil === 'Hadir' ? 'Sip, ditunggu!' : pil === 'Ragu' ? 'Oke, kabarin lagi ya' : 'Oke, makasih udah ngabarin');
+    }).catch(gagal);
+  });
+}
+function bukaAbsen(id){
+  pastikanNama(function(){
+    var x = DATA.program.filter(function(p){ return p.ID === id; })[0]; if(!x) return;
+    bukaDlg('<h3 id="dlgJudul">Absen: ' + esc(x['Nama Program']) + '</h3><p>Masukin 4 angka kode hadir yang tampil di HP pengurus. Absen sebagai <b>' + esc(saya()) + '</b>.</p>' +
+      '<div class="field"><input id="kodeHd" class="kode-hd" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000"></div>' +
+      '<p class="salah" id="hdSalah"></p>' +
+      '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button><button class="btn" id="hdOk">Absen</button></div>', 'kodeHd');
+    var inp = document.getElementById('kodeHd'), ok = document.getElementById('hdOk');
+    inp.oninput = function(){ inp.value = inp.value.replace(/\D/g, '').slice(0, 4); if(inp.value.length === 4) kirim(); };
+    var kirim = function(){
+      if(inp.value.length !== 4){ document.getElementById('hdSalah').textContent = 'Kodenya 4 angka.'; return; }
+      if(ok.disabled) return;
+      ok.disabled = true; ok.textContent = 'Memeriksa...'; document.getElementById('hdSalah').textContent = '';
+      call('absen', [id, saya(), inp.value]).then(function(d){
+        tutupDlg(); segarkan(d); toast('Absen tercatat. Selamat mengikuti!');
+      }).catch(function(e){
+        ok.disabled = false; ok.textContent = 'Absen'; inp.value = ''; inp.focus();
+        document.getElementById('hdSalah').textContent = (e && e.message) || 'Gagal absen.';
+      });
+    };
+    ok.onclick = kirim; dlgEnter = kirim;
+  });
+}
+var lkTimer = null, lkKunci = null, lkWake = null;
+function kodeDari(kunci, slot){
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey('raw', enc.encode(kunci), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    .then(function(k){ return crypto.subtle.sign('HMAC', k, enc.encode(String(slot))); })
+    .then(function(sig){ var b = new Uint8Array(sig); return ('000' + ((b[0] * 16777216 + b[1] * 65536 + b[2] * 256 + b[3]) % 10000)).slice(-4); });
+}
+function layarKode(id){
+  var x = DATA.program.filter(function(p){ return p.ID === id; })[0]; if(!x) return;
+  if(!(window.crypto && crypto.subtle)){ toast('HP ini belum mendukung kode hadir. Pakai absen manual ya.', true); return; }
+  call('kunciHadir', [id, KODE]).then(function(r){
+    lkKunci = r; document.getElementById('lkJudul').textContent = x['Nama Program'];
+    document.getElementById('layarKode').hidden = false;
+    try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ lkWake = w; }).catch(function(){}); } catch(e){}
+    var putar = function(){
+      var det = r.detik || 30, now = Date.now() / 1000, slot = Math.floor(now / det), sisa = det - (now % det);
+      kodeDari(r.kunci, slot).then(function(k){ document.getElementById('lkAngka').textContent = k; });
+      document.getElementById('lkSisa').style.width = (sisa / det * 100) + '%';
+    };
+    putar(); clearInterval(lkTimer); lkTimer = setInterval(putar, 1000);
+  }).catch(gagal);
+}
+function tutupLayarKode(){
+  clearInterval(lkTimer); lkTimer = null;
+  document.getElementById('layarKode').hidden = true;
+  try { if(lkWake) lkWake.release(); } catch(e){} lkWake = null;
+  if(aktif) bukaDetail(aktif, true);
+}
+function absenManualDlg(id){
+  var x = DATA.program.filter(function(p){ return p.ID === id; })[0]; if(!x) return;
+  var gambar = function(){
+    var h = hadirProgram(id);
+    var ya = h.filter(function(r){ return r.Hadir === 'Ya'; }).map(function(r){ return r.Nama; });
+    var nama = anggotaAktif();
+    ya.forEach(function(n){ if(nama.indexOf(n) === -1) nama.push(n); });
+    bukaDlg('<h3 id="dlgJudul">Absen manual</h3><p>' + esc(x['Nama Program']) + ' · centang yang hadir. Tersimpan otomatis.</p>' +
+      '<div class="nama-list">' + nama.map(function(n, i){
+        var r = h.filter(function(q){ return q.Nama === n; })[0];
+        return '<label><input type="checkbox" data-i="' + i + '"' + (ya.indexOf(n) > -1 ? ' checked' : '') + '>' + esc(n) +
+          (r && r.Hadir === 'Ya' ? '<small>' + (r.Cara === 'kode' ? 'pakai kode' : 'manual') + (r.Waktu ? ' · ' + esc(r.Waktu.slice(11)) : '') + '</small>' : '') + '</label>';
+      }).join('') + '</div>' +
+      '<div class="aksi"><button class="btn" onclick="tutupDlg();if(aktif)bukaDetail(aktif,true)">Selesai</button></div>', null, true);
+    [].forEach.call(document.querySelectorAll('.nama-list input'), function(c){
+      c.onchange = function(){
+        var n = nama[Number(c.getAttribute('data-i'))];
+        c.disabled = true;
+        call('absenManual', [id, n, c.checked, KODE]).then(function(d){ DATA = d; simpanLokal(d); c.disabled = false; })
+          .catch(function(e){ c.checked = !c.checked; c.disabled = false; gagal(e); });
+      };
+    });
+  };
+  gambar();
+}
+function renderNoticeHadir(){
+  var el = document.getElementById('hadirNotice'); if(!el || !DATA) return;
+  var me = saya();
+  var hari = DATA.program.filter(hariAcara).filter(function(x){
+    if(pengurus()) return true;
+    return !(me && hadirProgram(x.ID).some(function(r){ return r.Nama === me && r.Hadir === 'Ya'; }));
+  });
+  el.innerHTML = hari.map(function(x){
+    return '<div class="notice"><span class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>' +
+      '<span class="tx"><b>Hari ini: ' + esc(x['Nama Program']) + '</b><span>' + (pengurus() ? 'Tampilkan kode hadir buat anggota yang datang' : 'Udah sampai? Absen pakai kode dari pengurus') + '</span></span>' +
+      '<button class="btn sm" onclick="' + (pengurus() ? 'layarKode' : 'bukaAbsen') + '(\'' + x.ID + '\')">' + (pengurus() ? 'Kode' : 'Absen') + '</button></div>';
+  }).join('');
+}
+function bukaRekap(){
+  var prog = DATA.program.filter(function(p){ return hadirProgram(p.ID).some(function(r){ return r.Hadir === 'Ya'; }); });
+  var nama = anggotaAktif(), me = saya();
+  var baris = nama.map(function(n){
+    var jml = prog.filter(function(p){ return hadirProgram(p.ID).some(function(r){ return r.Nama === n && r.Hadir === 'Ya'; }); }).length;
+    return { n: n, j: jml, p: prog.length ? Math.round(jml / prog.length * 100) : 0 };
+  }).sort(function(a, b){ return b.j - a.j || a.n.localeCompare(b.n); });
+  bukaDlg('<h3 id="dlgJudul">Rekap kehadiran</h3>' +
+    (prog.length ? '<p>Dari ' + prog.length + ' kegiatan yang ada absennya.</p><div style="max-height:56vh;overflow:auto;margin-bottom:12px">' + baris.map(function(b){
+      return '<div class="rekap-i' + (b.n === me ? ' saya' : '') + '"><b>' + esc(b.n) + (b.n === me ? ' (kamu)' : '') + '</b><span>' + b.j + '/' + prog.length + ' · ' + b.p + '%</span>' +
+        '<span class="bar"><i style="width:' + b.p + '%"></i></span></div>';
+    }).join('') + '</div>' : '<p>Belum ada kegiatan yang diabsen. Rekap muncul setelah ada absen pertama.</p>') +
+    '<div class="aksi"><button class="btn" onclick="tutupDlg()">Tutup</button></div>', null, true);
+}
 
 /* ---------------- usulan kegiatan ---------------- */
 var usulanSemua = false;
