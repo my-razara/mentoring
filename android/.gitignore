@@ -1,0 +1,4 @@
+# Proyek Android dibuat ulang otomatis di GitHub Actions, cukup simpan konfigurasinya.
+*
+!.gitignore
+!twa-manifest.json
