@@ -81,7 +81,7 @@ const API_FUNGSI = [
   'daftarNotif', 'hapusNotif', 'tesNotif',
   'mulaiUnggah', 'unggahPotong', 'catatUnggahan',
   'kirimUsulan', 'statusUsulan', 'hapusUsulan',
-  'rsvp', 'absen', 'absenManual', 'kunciHadir'
+  'rsvp', 'absen', 'absenManual', 'kunciHadir', 'gantiFotoSaya'
 ];
 
 // fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
@@ -807,7 +807,7 @@ function simpanAnggota(payload, kode) {
       data.kontak || '',
       data.aktif === false ? 'Tidak' : 'Ya',
       data.urutan === '' || data.urutan === undefined ? '' : Number(data.urutan),
-      data.foto || ''
+      _fotoAman(data.foto)
     ];
     let row = Number(data.row || 0);
     if (!row || row < 2 || row > sheet.getLastRow()) row = sheet.getLastRow() + 1;
@@ -1792,5 +1792,39 @@ function absenManual(idProgram, nama, hadir, kode) {
     if (hadir) { if (r[4] !== 'Ya') { r[4] = 'Ya'; r[5] = waktu; r[6] = 'manual'; } }
     else { r[4] = ''; r[5] = ''; r[6] = ''; }
   });
+  return getData();
+}
+
+/* ============================ FOTO PROFIL ============================ */
+// Foto profil disimpan langsung di sel spreadsheet (sudah dikecilin di HP, ±20 KB),
+// jadi nggak perlu Google Drive dan nggak ada urusan izin akses.
+const BATAS_FOTO = 45000; // batas aman isi satu sel (maks 50.000 karakter)
+
+function _fotoAman(f) {
+  f = String(f || '').trim();
+  if (!f) return '';
+  if (/^https?:\/\//i.test(f)) return f.slice(0, 500);
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f)) {
+    if (f.length > BATAS_FOTO) throw new Error('Foto masih kebesaran, coba foto lain.');
+    return f;
+  }
+  throw new Error('Format foto tidak dikenal.');
+}
+
+/** Anggota ganti foto profilnya sendiri (tanpa kode pengurus). */
+function gantiFotoSaya(nama, foto) {
+  nama = _namaAnggota(nama);
+  const isi = _fotoAman(foto);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = _sheet(SHEETS.anggota);
+    const v = sheet.getRange(2, 1, Math.max(sheet.getLastRow() - 1, 1), 1).getValues();
+    for (let i = 0; i < v.length; i++) {
+      if (String(v[i][0]).trim() === nama) { sheet.getRange(i + 2, 6).setValue(isi); break; }
+    }
+  } finally {
+    lock.releaseLock();
+  }
   return getData();
 }

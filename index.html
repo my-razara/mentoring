@@ -581,6 +581,8 @@
   .rekap-i .bar{grid-column:1 / -1;height:6px;border-radius:6px;background:#E3EAEF;overflow:hidden;}
   .rekap-i .bar i{display:block;height:100%;background:#2E9E5B;}
   .rekap-i.saya b{color:var(--primary);}
+  .foto-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;}
+  .foto-up .ava{width:52px;height:52px;flex-shrink:0;background-size:cover;background-position:center;}
   .usulan{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
   .usulan .kepala{display:flex;align-items:center;gap:10px;}
   .usulan .kepala .tx{flex:1;min-width:0;}
@@ -1075,7 +1077,13 @@
         </div>
         <div class="row2">
           <div class="field"><label for="a_urutan">Urutan tampil</label><input id="a_urutan" type="number" inputmode="numeric" placeholder="1"></div>
-          <div class="field"><label for="a_foto">Link foto (opsional)</label><input id="a_foto" type="url" inputmode="url" placeholder="Link Google Drive"></div>
+          <div class="field"><label for="a_foto">Link foto (opsional)</label><input id="a_foto" type="url" inputmode="url" placeholder="Atau upload di bawah"></div>
+        </div>
+        <input type="hidden" id="a_fotoData">
+        <div class="foto-up">
+          <span class="ava" id="a_fotoPrev"></span>
+          <label class="btn ghost sm">Upload foto dari HP<input type="file" accept="image/*" hidden onchange="pilihFotoAgt(this)"></label>
+          <button class="btn ghost sm" type="button" id="a_fotoHapus" hidden onclick="hapusFotoAgt()">Hapus foto</button>
         </div>
         <label class="switch"><input type="checkbox" id="a_aktif" checked><span>Masih aktif ikut mentoring</span></label>
         <div style="display:flex;gap:8px;margin-top:12px">
@@ -1576,6 +1584,8 @@ function bukaLainnya(){
       '<span class="tx">Masuk sebagai pengurus<small>Buat nambah dan ngedit data</small></span><span class="pan">&#8250;</span></button>';
   akun += '<button class="menu-i" onclick="tutup(\'lainnya\');pilihNama()">' + ik('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') +
     '<span class="tx">Nama kamu<small>' + esc(saya() || 'Belum dipilih') + '</small></span><span class="pan">&#8250;</span></button>' +
+    '<button class="menu-i" onclick="tutup(\'lainnya\');gantiFotoSendiri()">' + ik('<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/>') +
+    '<span class="tx">Foto profil kamu<small>Ganti foto yang tampil di Susunan pengurus</small></span><span class="pan">&#8250;</span></button>' +
     '<button class="menu-i" onclick="tutup(\'lainnya\');bukaRekap()">' + ik('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') +
     '<span class="tx">Rekap kehadiran</span><span class="pan">&#8250;</span></button>';
   akun += '<button class="menu-i" onclick="tutup(\'lainnya\');bukaNotif()">' + ik('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') +
@@ -2006,6 +2016,7 @@ function hapusCt(id){
 function fotoUrl(link){
   var s = String(link || '').trim();
   if(!s) return '';
+  if(/^data:image\//.test(s)) return s;
   var m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
   return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w200' : s;
 }
@@ -2040,7 +2051,8 @@ function renderPengurus(){
 function bukaFoto(row){
   var a = DATA.anggota.filter(function(x){ return x._row === row; })[0];
   if(!a || !a.Foto) return;
-  document.getElementById('fotoBesar').src = fotoUrl(a.Foto).replace('sz=w200', 'sz=w800');
+  var fb = fotoUrl(a.Foto);
+  document.getElementById('fotoBesar').src = /^data:/.test(fb) ? fb : fb.replace('sz=w200', 'sz=w800');
   document.getElementById('fotoBesar').alt = 'Foto ' + a.Nama;
   document.getElementById('fotoNama').innerHTML = esc(a.Nama) +
     '<span>' + esc(a.Peran || 'Anggota') + '</span>';
@@ -2683,6 +2695,7 @@ function resetAnggota(){
   document.getElementById('a_kontak').value = '';
   document.getElementById('a_urutan').value = '';
   document.getElementById('a_foto').value = '';
+  setFotoAgt('');
   document.getElementById('a_aktif').checked = true;
   document.getElementById('aTitle').textContent = 'Tambah anggota';
   document.getElementById('aSave').textContent = 'Tambah anggota';
@@ -2696,7 +2709,8 @@ function editAnggota(row){
   document.getElementById('a_peran').value = a.Peran || '';
   document.getElementById('a_kontak').value = a.Kontak || '';
   document.getElementById('a_urutan').value = a.Urutan || '';
-  document.getElementById('a_foto').value = a.Foto || '';
+  document.getElementById('a_foto').value = /^data:/.test(a.Foto || '') ? '' : (a.Foto || '');
+  setFotoAgt(/^data:/.test(a.Foto || '') ? a.Foto : '');
   document.getElementById('a_aktif').checked = a.Aktif !== 'Tidak';
   document.getElementById('aTitle').textContent = 'Edit anggota';
   document.getElementById('aSave').textContent = 'Simpan perubahan';
@@ -2712,13 +2726,51 @@ function simpanAnggota(){
     peran: document.getElementById('a_peran').value.trim() || 'Anggota',
     kontak: document.getElementById('a_kontak').value.trim(),
     urutan: document.getElementById('a_urutan').value,
-    foto: document.getElementById('a_foto').value.trim(),
+    foto: document.getElementById('a_fotoData').value || document.getElementById('a_foto').value.trim(),
     aktif: document.getElementById('a_aktif').checked
   };
   var edit = !!data.row;
   call('simpanAnggota', [JSON.stringify(data), KODE]).then(function(d){
     resetAnggota(); segarkan(d); toast(edit ? 'Anggota diperbarui' : 'Anggota ditambah');
   }).catch(gagal);
+}
+// foto profil: dipotong kotak, dikecilin 256 px, jadi teks kecil yang muat di satu sel spreadsheet
+function fotoProfil(file){
+  return createImageBitmap(file).then(function(bmp){
+    var sisi = Math.min(bmp.width, bmp.height), ukuran = 256;
+    var cv = document.createElement('canvas'); cv.width = cv.height = ukuran;
+    cv.getContext('2d').drawImage(bmp, (bmp.width - sisi) / 2, (bmp.height - sisi) / 2, sisi, sisi, 0, 0, ukuran, ukuran);
+    var q = 0.82, hasil = cv.toDataURL('image/jpeg', q);
+    while(hasil.length > 40000 && q > 0.4){ q -= 0.1; hasil = cv.toDataURL('image/jpeg', q); }
+    if(hasil.length > 44000) throw new Error('Foto masih kebesaran, coba foto lain.');
+    return hasil;
+  });
+}
+function setFotoAgt(data){
+  document.getElementById('a_fotoData').value = data || '';
+  var p = document.getElementById('a_fotoPrev');
+  p.style.backgroundImage = data ? 'url(' + data + ')' : '';
+  p.textContent = data ? '' : '?';
+  document.getElementById('a_fotoHapus').hidden = !data;
+}
+function pilihFotoAgt(inp){
+  var f = inp.files && inp.files[0]; inp.value = '';
+  if(!f) return;
+  fotoProfil(f).then(function(d){ setFotoAgt(d); document.getElementById('a_foto').value = ''; toast('Foto siap, jangan lupa simpan'); })
+    .catch(function(e){ toast((e && e.message) || 'Foto nggak bisa dibaca', true); });
+}
+function hapusFotoAgt(){ setFotoAgt(''); }
+function gantiFotoSendiri(){
+  pastikanNama(function(){
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0]; if(!f) return;
+      fotoProfil(f).then(function(d){ return call('gantiFotoSaya', [saya(), d]); })
+        .then(function(res){ segarkan(res); toast('Foto profil diperbarui'); })
+        .catch(gagal);
+    };
+    inp.click();
+  });
 }
 function hapusAgt(row){
   var a = DATA.anggota.filter(function(x){ return x._row === row; })[0];
