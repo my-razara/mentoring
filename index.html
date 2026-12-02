@@ -1975,8 +1975,8 @@ function renderDok(){
   var media = mediaDok();
   var html = '';
 
-  // upload
-  html += '<div class="block up-box"><h4 style="margin:0">Upload foto &amp; video</h4>' +
+  // upload (cuma tampil kalau script upload akun mentoring sudah dipasang)
+  if(/^https:\/\/script\.google\.com\//.test(window.UPLOAD_URL || '')) html += '<div class="block up-box"><h4 style="margin:0">Upload foto &amp; video</h4>' +
     '<div class="field" style="margin:0"><label for="up_prog">Masuk ke album</label><select id="up_prog">' +
     '<option value="">Lain-lain</option>' +
     DATA.program.map(function(p){ return '<option value="' + esc(p.ID) + '">' + esc(p['Nama Program']) + '</option>'; }).join('') +
@@ -2007,7 +2007,7 @@ function renderDok(){
   });
 
   // link album
-  html += '<div class="block" style="margin-top:12px"><h4>Link album</h4>' + (list.length ? list.map(function(k){
+  html += '<div class="block"' + (html ? ' style="margin-top:12px"' : '') + '><h4>Link album</h4>' + (list.length ? list.map(function(k){
     var sub = [k.Tanggal ? tanggal(k.Tanggal) : '', namaProgram(k['ID Program'])].filter(Boolean).join(' — ');
     return '<div class="dok">' +
       '<div class="ikon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/>' +
