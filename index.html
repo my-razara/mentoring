@@ -262,6 +262,65 @@
   .checks .done .txt{color:var(--muted);text-decoration:line-through;}
   .checks .sub{font-size:12.5px;color:var(--muted);}
 
+  /* ---------- tag pengurus, menu lainnya, dialog ---------- */
+  .tag-peng{background:rgba(224,168,46,.18);color:#F3C766;border:1px solid rgba(224,168,46,.55);
+    border-radius:999px;font-size:11.5px;font-weight:700;padding:3px 10px;white-space:nowrap;}
+  .tag-peng[hidden]{display:none;}
+  .page{padding-top:14px;}
+  .summary{margin-top:0 !important;}
+  .install-card{margin:0 0 12px !important;}
+  .sheet-l{padding:8px 14px calc(20px + env(safe-area-inset-bottom));}
+  .grab{width:40px;height:4px;border-radius:2px;background:#B3C3CD;margin:2px auto 14px;}
+  .menu-h{font-size:11.5px;font-weight:800;letter-spacing:.05em;color:var(--muted);margin:0 4px 8px;text-transform:uppercase;}
+  .menu-g{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .menu-i{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:none;border-top:1px solid var(--line);
+    background:none;color:var(--ink);font-size:15px;font-weight:700;text-align:left;}
+  .menu-i:first-child{border-top:none;}
+  .menu-i.on{background:#EEF4F7;}
+  .menu-i .ik{width:36px;height:36px;border-radius:10px;background:#E3EAEF;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--primary);}
+  .menu-i .ik svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .menu-i.emas .ik{background:#F6E9C8;color:#7A5B12;}
+  .menu-i .tx{flex:1;min-width:0;}
+  .menu-i small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
+  .menu-i .pan{color:#9FB1BC;font-size:20px;line-height:1;}
+  .dlg-wrap{align-items:center !important;padding:18px;z-index:80;}
+  .dlg{background:var(--surface);width:100%;max-width:380px;border-radius:18px;padding:20px 18px 16px;
+    box-shadow:0 20px 50px rgba(5,29,41,.3);animation:muncul .16s ease-out;}
+  @keyframes muncul{from{transform:scale(.96);opacity:0;}to{transform:none;opacity:1;}}
+  @media(prefers-reduced-motion:reduce){.dlg{animation:none;}}
+  .dlg h3{margin:0 0 6px;font-size:18px;font-weight:800;}
+  .dlg p{margin:0 0 14px;font-size:14px;color:var(--muted);}
+  .dlg .aksi{display:flex;gap:8px;justify-content:flex-end;margin-top:4px;}
+  .dlg .aksi .btn{min-width:96px;}
+  .btn.merah{background:var(--danger);color:#fff;}
+  .kode-in{position:relative;margin-bottom:6px;}
+  .kode-in input{width:100%;padding:12px 74px 12px 14px;border:1px solid var(--line);border-radius:11px;font-size:16px;background:#fff;color:var(--ink);}
+  .kode-in button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--primary);
+    font-size:13px;font-weight:700;padding:8px 10px;}
+  .dlg .salah{color:var(--danger);font-size:13px;min-height:19px;margin:0 0 8px;}
+  .filter-sel{display:none;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+    color:var(--ink);font-weight:700;font-size:15px;}
+  .summary em{font-style:normal;}
+  .summary .lk{display:none;}
+  @media(max-width:639px){
+    .tools{flex-direction:row !important;flex-wrap:wrap;align-items:center;}
+    .tools .search{flex:1 1 150px;width:auto;min-width:0;}
+    .filter-sel{display:block;flex:0 0 auto;max-width:44%;}
+    .tools .chips{display:none;}
+    .tools .admin-bar{flex-basis:100%;}
+    .summary .lp{display:none;}
+    .summary .lk{display:inline;}
+    .hanya-lebar{display:none !important;}
+    .dok{flex-wrap:wrap;}
+    .dok .who{flex:1 1 140px;}
+    .dok .act{flex-basis:100%;justify-content:flex-end;margin-top:-2px;}
+    .fab{border-radius:17px;}
+  }
+  @media(min-width:1000px){
+    .page{padding-top:0;}
+    .tag-peng{display:none;}
+  }
+
   /* ---------- form ---------- */
   .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0;}
   .field label{font-size:13px;font-weight:600;color:var(--muted);}
@@ -318,7 +377,7 @@
   /* ---------- tab bar ---------- */
   .tabbar{
     position:fixed;left:0;right:0;bottom:0;z-index:45;
-    display:grid;grid-template-columns:repeat(6,1fr);
+    display:grid;grid-template-columns:repeat(4,1fr);
     background:var(--surface);border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom);
   }
@@ -331,7 +390,9 @@
   .tabbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;}
   .tabbar button.on{color:var(--primary);}
-  .tabbar button.on svg{fill:#D3E5F0;}
+  .tabbar button{gap:4px;padding:8px 2px 9px;font-size:11.5px;}
+  .tabbar .pil{width:54px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+  .tabbar button.on .pil{background:#D3E5F0;}
   .lbl-panjang{display:none;}
   .sidenav .lbl-pendek{display:none;}
   .sidenav .lbl-panjang{display:inline;}
@@ -583,7 +644,7 @@
     <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1frauD-xWoBhWkL8Uoi9zz46_AFZ7Qhsj=w120" alt="Logo Ashabul Istiqomah" onerror="this.style.visibility='hidden'">
     <h1 id="pageTitle">Program</h1>
     <button class="add-top" id="addTop" hidden onclick="bukaForm()">+ Tambah program</button>
-    <button class="key-btn" id="keyBtn" onclick="toggleKode()" aria-label="Mode pengurus">Mode pengurus</button>
+    <span class="tag-peng" id="tagPeng" hidden>Pengurus</span>
   </div>
 </header>
 
@@ -606,7 +667,8 @@
       </aside>
       <div class="prog-main">
       <div class="tools">
-        <input class="search" id="q" type="search" placeholder="Cari program, lokasi, PJ" oninput="render()">
+        <input class="search" id="q" type="search" placeholder="Cari program" oninput="render()">
+        <select class="filter-sel" id="filterSel" onchange="setFilter(this.value)" aria-label="Filter status"></select>
         <div class="chips" id="chips"></div>
         <div class="admin-bar" id="adminBar" hidden>
           <button class="btn ghost sm" onclick="bukaAnggota()">Kelola anggota</button>
@@ -650,7 +712,15 @@
 
 <nav class="tabbar" id="tabbar" hidden></nav>
 
-<button class="fab" id="fab" hidden onclick="bukaForm()" aria-label="Tambah program">+</button>
+<button class="fab" id="fab" hidden onclick="tekanFab()" aria-label="Tambah">+</button>
+
+<div class="overlay" id="lainnya" hidden onclick="if(event.target===this)tutup('lainnya')">
+  <div class="panel sheet-l"><div class="grab"></div><div id="lainnyaIsi"></div></div>
+</div>
+
+<div class="overlay dlg-wrap" id="dlg" hidden onclick="if(event.target===this)tutupDlg()">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgJudul"><div id="dlgIsi"></div></div>
+</div>
 
 <div class="overlay" id="detail" hidden onclick="if(event.target===this)tutup('detail')">
   <div class="panel">
@@ -896,16 +966,17 @@ function toggleKode(){
     toast('Keluar dari mode pengurus');
     return;
   }
-  var input = prompt('Masukkan kode pengurus:');
-  if(input === null) return;
+  mintaKode(function(input, selesai){
   call('cekKode', [input]).then(function(ok){
-    if(!ok){ toast('Kode salah', true); return; }
+    if(!ok){ selesai('Kode salah, coba lagi.'); return; }
+    selesai();
     KODE = input;
     try { sessionStorage.setItem('ai_kode', input); } catch(e){}
     render(); toast('Mode pengurus aktif');
     // ambil ulang biar nomor kontak anggota ikut kebaca
     call('getData').then(segarkan).catch(function(){});
-  }).catch(gagal);
+  }).catch(function(e){ selesai((e && e.message) || 'Gagal terhubung.'); });
+  });
 }
 function buangKontak(){
   if(DATA && DATA.anggota){
@@ -977,6 +1048,71 @@ function isiOpsi(){
   st.innerHTML = DATA.opsi.status.map(function(s){ return '<option>' + esc(s) + '</option>'; }).join('');
 }
 
+/* ---------------- tombol + per halaman ---------------- */
+function fokusKe(id){
+  var el = document.getElementById(id); if(!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(function(){ el.focus(); }, 350);
+}
+var AKSI_FAB = {
+  program: function(){ bukaForm(); },
+  form: function(){ bukaBuatForm(); },
+  keuangan: function(){ fokusKe('ku_ket'); },
+  pengurus: function(){ bukaAnggota(); },
+  profil: function(){ fokusKe('pf_judul'); }
+};
+function tekanFab(){ if(AKSI_FAB[TAB]) AKSI_FAB[TAB](); }
+
+/* ---------------- dialog (pengganti popup bawaan) ---------------- */
+var dlgEnter = null;
+function bukaDlg(html, fokus){
+  document.getElementById('dlgIsi').innerHTML = html;
+  document.getElementById('dlg').hidden = false;
+  var el = fokus && document.getElementById(fokus);
+  if(el) setTimeout(function(){ el.focus(); }, 30);
+}
+function tutupDlg(){ document.getElementById('dlg').hidden = true; dlgEnter = null; }
+function tanya(pesan, lanjut, opsi){
+  opsi = opsi || {};
+  bukaDlg('<h3 id="dlgJudul">' + esc(opsi.judul || 'Yakin?') + '</h3><p>' + esc(pesan) + '</p>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button>' +
+    '<button class="btn ' + (opsi.aman ? '' : 'merah') + '" id="dlgOk">' + esc(opsi.ok || 'Hapus') + '</button></div>', 'dlgOk');
+  document.getElementById('dlgOk').onclick = function(){ tutupDlg(); lanjut(); };
+}
+function mintaKode(cek){
+  bukaDlg('<h3 id="dlgJudul">Masuk sebagai pengurus</h3><p>Masukkan kode pengurus buat nambah dan ngedit data.</p>' +
+    '<div class="kode-in"><input id="kodeIn" type="password" autocomplete="current-password" placeholder="Kode pengurus" aria-label="Kode pengurus">' +
+    '<button type="button" id="kodeLihat">Lihat</button></div><p class="salah" id="kodeSalah"></p>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button><button class="btn" id="kodeOk">Masuk</button></div>', 'kodeIn');
+  var inp = document.getElementById('kodeIn'), ok = document.getElementById('kodeOk');
+  document.getElementById('kodeLihat').onclick = function(){
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.textContent = inp.type === 'password' ? 'Lihat' : 'Sembunyi';
+  };
+  var kirim = function(){
+    var v = inp.value.trim();
+    if(!v){ document.getElementById('kodeSalah').textContent = 'Kode belum diisi.'; return; }
+    ok.disabled = true; ok.textContent = 'Memeriksa...';
+    document.getElementById('kodeSalah').textContent = '';
+    cek(v, function(err){
+      if(document.getElementById('dlg').hidden) return;
+      if(err){ ok.disabled = false; ok.textContent = 'Masuk'; document.getElementById('kodeSalah').textContent = err; inp.select(); return; }
+      tutupDlg();
+    });
+  };
+  ok.onclick = kirim;
+  dlgEnter = kirim;
+}
+function tampilLink(url){
+  bukaDlg('<h3 id="dlgJudul">Link form</h3><p>Salin link ini lalu kirim ke grup.</p>' +
+    '<div class="kode-in"><input id="linkIn" readonly value="' + esc(url) + '" style="padding-right:74px"><button type="button" id="linkSalin">Salin</button></div>' +
+    '<div class="aksi" style="margin-top:12px"><button class="btn" onclick="tutupDlg()">Selesai</button></div>', 'linkIn');
+  var inp = document.getElementById('linkIn'); inp.select();
+  document.getElementById('linkSalin').onclick = function(){
+    inp.select(); try { document.execCommand('copy'); toast('Link disalin'); } catch(e){}
+  };
+}
+
 /* ---------------- navigasi ---------------- */
 function pasangTab(){
   var html = TABS.map(function(t){
@@ -986,10 +1122,40 @@ function pasangTab(){
       (t.id === 'dokumentasi' ? '<span class="lbl-pendek">' + t.label + '</span><span class="lbl-panjang">Dokumentasi</span>' : t.label) +
       '</button>';
   }).join('');
-  document.getElementById('tabbar').innerHTML = html;
   document.getElementById('sidenav').innerHTML = html;
+  var ikon = function(id){ return TABS.filter(function(t){ return t.id === id; })[0].ikon; };
+  var bawah = ['program', 'form', 'keuangan'].map(function(id){
+    var t = TABS.filter(function(x){ return x.id === id; })[0];
+    return '<button class="' + (TAB === id ? 'on' : '') + '" onclick="pindah(\'' + id + '\')"' + (TAB === id ? ' aria-current="page"' : '') + '>' +
+      '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true">' + ikon(id) + '</svg></span>' + t.label + '</button>';
+  }).join('');
+  var diLainnya = ['profil', 'pengurus', 'dokumentasi'].indexOf(TAB) > -1;
+  bawah += '<button class="' + (diLainnya ? 'on' : '') + '" onclick="bukaLainnya()">' +
+    '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>Lainnya</button>';
+  document.getElementById('tabbar').innerHTML = bawah;
   document.getElementById('pageTitle').textContent = JUDUL[TAB] || 'Ashabul Istiqomah';
   document.title = (TAB === 'program' ? '' : (JUDUL[TAB] + ' · ')) + 'Ashabul Istiqomah';
+}
+function bukaLainnya(){
+  var ik = function(d){ return '<span class="ik"><svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg></span>'; };
+  var item = function(id, label){
+    var t = TABS.filter(function(x){ return x.id === id; })[0];
+    return '<button class="menu-i' + (TAB === id ? ' on' : '') + '" onclick="tutup(\'lainnya\');pindah(\'' + id + '\')">' + ik(t.ikon) +
+      '<span class="tx">' + label + '</span><span class="pan">&#8250;</span></button>';
+  };
+  var akun = pengurus()
+    ? '<button class="menu-i emas" onclick="tutup(\'lainnya\');toggleKode()">' + ik('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>') +
+      '<span class="tx">Keluar dari mode pengurus<small>Mode pengurus lagi aktif</small></span><span class="pan">&#8250;</span></button>' +
+      '<button class="menu-i" onclick="tutup(\'lainnya\');bukaAnggota()">' + ik('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>') +
+      '<span class="tx">Kelola anggota</span><span class="pan">&#8250;</span></button>'
+    : '<button class="menu-i emas" onclick="tutup(\'lainnya\');toggleKode()">' + ik('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') +
+      '<span class="tx">Masuk sebagai pengurus<small>Buat nambah dan ngedit data</small></span><span class="pan">&#8250;</span></button>';
+  if(promptInstall) akun += '<button class="menu-i" onclick="tutup(\'lainnya\');pasangApp()">' + ik('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') +
+    '<span class="tx">Install aplikasi</span><span class="pan">&#8250;</span></button>';
+  document.getElementById('lainnyaIsi').innerHTML =
+    '<p class="menu-h">Menu</p><div class="menu-g">' + item('profil', 'Profil mentoring') + item('pengurus', 'Susunan pengurus') +
+    item('dokumentasi', 'Dokumentasi') + '</div><p class="menu-h">Akun</p><div class="menu-g">' + akun + '</div>';
+  document.getElementById('lainnya').hidden = false;
 }
 function pindah(id){
   TAB = id;
@@ -1008,13 +1174,10 @@ function progres(id){
 }
 
 function render(){
-  document.getElementById('fab').hidden = !pengurus() || TAB !== 'program';
+  document.getElementById('fab').hidden = !pengurus() || !AKSI_FAB[TAB];
+  document.getElementById('tagPeng').hidden = !pengurus();
   document.getElementById('adminBar').hidden = !pengurus();
   if(!pengurus()) tutup('anggota');
-  var kb = document.getElementById('keyBtn');
-  kb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>';
-  kb.setAttribute('aria-label', pengurus() ? 'Keluar mode pengurus' : 'Masuk mode pengurus');
-  kb.className = 'key-btn' + (pengurus() ? ' on' : '');
   var kb2 = document.getElementById('keyBtn2');
   kb2.textContent = pengurus() ? 'Pengurus aktif' : 'Mode pengurus';
   kb2.className = 'key-btn side-key' + (pengurus() ? ' on' : '');
@@ -1023,12 +1186,15 @@ function render(){
   var p = DATA.program;
   var jml = function(s){ return p.filter(function(x){ return x.Status === s; }).length; };
   document.getElementById('summary').innerHTML =
-    '<div><b>' + p.length + '</b><span>Total program</span></div>' +
-    '<div class="berjalan"><b>' + (jml('Berjalan') + jml('Persiapan')) + '</b><span>Sedang jalan</span></div>' +
-    '<div class="selesai"><b>' + jml('Selesai') + '</b><span>Sudah selesai</span></div>' +
-    '<div><b>' + jml('Rencana') + '</b><span>Belum mulai</span></div>';
+    '<div><b>' + p.length + '</b><span><em class="lp">Total program</em><em class="lk">Total</em></span></div>' +
+    '<div class="berjalan"><b>' + (jml('Berjalan') + jml('Persiapan')) + '</b><span><em class="lp">Sedang jalan</em><em class="lk">Jalan</em></span></div>' +
+    '<div class="selesai"><b>' + jml('Selesai') + '</b><span><em class="lp">Sudah selesai</em><em class="lk">Selesai</em></span></div>' +
+    '<div><b>' + jml('Rencana') + '</b><span><em class="lp">Belum mulai</em><em class="lk">Belum</em></span></div>';
 
   var daftar = ['Semua'].concat(DATA.opsi.status);
+  document.getElementById('filterSel').innerHTML = daftar.map(function(s){
+    return '<option value="' + esc(s) + '"' + (filter === s ? ' selected' : '') + '>' + esc(s) + '</option>';
+  }).join('');
   document.getElementById('chips').innerHTML = daftar.map(function(s){
     return '<button class="chip' + (filter === s ? ' on' : '') + '" onclick="setFilter(\'' + s + '\')">' + esc(s) + '</button>';
   }).join('');
@@ -1316,9 +1482,10 @@ function kirimPf(){
   }).catch(gagal);
 }
 function hapusPf(id){
-  if(!confirm('Hapus bagian ini dari profil?')) return;
-  if(editPf === id) editPf = null;
-  call('hapusProfil', [id, KODE]).then(function(d){ segarkan(d); toast('Bagian dihapus'); }).catch(gagal);
+  tanya('Hapus bagian ini dari profil?', function(){
+    if(editPf === id) editPf = null;
+    call('hapusProfil', [id, KODE]).then(function(d){ segarkan(d); toast('Bagian dihapus'); }).catch(gagal);
+  });
 }
 
 /* ---------------- catatan pertemuan ---------------- */
@@ -1377,9 +1544,10 @@ function kirimCt(){
   }).catch(gagal);
 }
 function hapusCt(id){
-  if(!confirm('Hapus catatan pertemuan ini?')) return;
-  if(editCt === id) editCt = null;
-  call('hapusCatatan', [id, KODE]).then(function(d){ segarkan(d); toast('Catatan dihapus'); }).catch(gagal);
+  tanya('Hapus catatan pertemuan ini?', function(){
+    if(editCt === id) editCt = null;
+    call('hapusCatatan', [id, KODE]).then(function(d){ segarkan(d); toast('Catatan dihapus'); }).catch(gagal);
+  });
 }
 
 /* ---------------- susunan pengurus ---------------- */
@@ -1462,7 +1630,7 @@ function renderKeuangan(){
         '<div style="text-align:right;flex-shrink:0;font-weight:800;font-size:14px;white-space:nowrap' +
         (keluar ? ';color:var(--danger)' : ';color:var(--primary)') + '">' +
         (keluar ? '- ' : '+ ') + rupiah(k.Jumlah) + '</div>' +
-        (pengurus() ? '<div style="display:flex;gap:6px;flex-shrink:0">' +
+        (pengurus() ? '<div class="act" style="display:flex;gap:6px;flex-shrink:0">' +
           '<button class="btn ghost sm" onclick="editKuMulai(\'' + k.ID + '\')">Edit</button>' +
           '<button class="btn danger sm" onclick="hapusKu(\'' + k.ID + '\')">Hapus</button></div>' : '') +
         '</div>';
@@ -1520,9 +1688,10 @@ function kirimKu(){
   }).catch(gagal);
 }
 function hapusKu(id){
-  if(!confirm('Hapus catatan transaksi ini?')) return;
-  if(editKu === id) editKu = null;
-  call('hapusKeuangan', [id, KODE]).then(function(d){ segarkan(d); toast('Transaksi dihapus'); }).catch(gagal);
+  tanya('Hapus catatan transaksi ini?', function(){
+    if(editKu === id) editKu = null;
+    call('hapusKeuangan', [id, KODE]).then(function(d){ segarkan(d); toast('Transaksi dihapus'); }).catch(gagal);
+  });
 }
 
 /* ---------------- dokumentasi ---------------- */
@@ -1590,9 +1759,10 @@ function kirimDk(){
   }).catch(gagal);
 }
 function hapusDk(id){
-  if(!confirm('Hapus dokumentasi ini?')) return;
-  if(editDk === id) editDk = null;
-  call('hapusDokumentasi', [id, KODE]).then(function(d){ segarkan(d); toast('Dokumentasi dihapus'); }).catch(gagal);
+  tanya('Hapus dokumentasi ini?', function(){
+    if(editDk === id) editDk = null;
+    call('hapusDokumentasi', [id, KODE]).then(function(d){ segarkan(d); toast('Dokumentasi dihapus'); }).catch(gagal);
+  });
 }
 
 /* ---------------- detail ---------------- */
@@ -1754,8 +1924,9 @@ function tambahRd(id){
   call('simpanRundown', [JSON.stringify(data), KODE]).then(function(d){ segarkan(d); toast('Rundown ditambah'); }).catch(gagal);
 }
 function hapusRd(id){
-  if(!confirm('Hapus item rundown ini?')) return;
-  call('hapusRundown', [id, KODE]).then(function(d){ segarkan(d); toast('Item dihapus'); }).catch(gagal);
+  tanya('Hapus item rundown ini?', function(){
+    call('hapusRundown', [id, KODE]).then(function(d){ segarkan(d); toast('Item dihapus'); }).catch(gagal);
+  });
 }
 function tambahCk(id){
   var item = document.getElementById('ck_item').value.trim();
@@ -1797,13 +1968,15 @@ function toggleCk(id, val){
   });
 }
 function hapusCk(id){
-  if(!confirm('Hapus item persiapan ini?')) return;
-  if(editCk === id) editCk = null;
-  call('hapusPersiapan', [id]).then(function(d){ segarkan(d); toast('Item dihapus'); }).catch(gagal);
+  tanya('Hapus item persiapan ini?', function(){
+    if(editCk === id) editCk = null;
+    call('hapusPersiapan', [id]).then(function(d){ segarkan(d); toast('Item dihapus'); }).catch(gagal);
+  });
 }
 function hapusProg(id){
-  if(!confirm('Hapus program ini beserta rundown dan persiapannya?')) return;
-  call('hapusProgram', [id, KODE]).then(function(d){ tutup('detail'); segarkan(d); toast('Program dihapus'); }).catch(gagal);
+  tanya('Hapus program ini beserta rundown dan persiapannya?', function(){
+    call('hapusProgram', [id, KODE]).then(function(d){ tutup('detail'); segarkan(d); toast('Program dihapus'); }).catch(gagal);
+  });
 }
 
 /* ---------------- anggota ---------------- */
@@ -1872,10 +2045,11 @@ function simpanAnggota(){
 function hapusAgt(row){
   var a = DATA.anggota.filter(function(x){ return x._row === row; })[0];
   if(!a) return;
-  if(!confirm('Hapus ' + a.Nama + ' dari daftar anggota?')) return;
-  call('hapusAnggota', [row, KODE]).then(function(d){
-    resetAnggota(); segarkan(d); toast('Anggota dihapus');
-  }).catch(gagal);
+  tanya('Hapus ' + a.Nama + ' dari daftar anggota?', function(){
+    call('hapusAnggota', [row, KODE]).then(function(d){
+      resetAnggota(); segarkan(d); toast('Anggota dihapus');
+    }).catch(gagal);
+  });
 }
 
 /* ---------------- form program ---------------- */
@@ -1924,7 +2098,11 @@ function simpanForm(){
 }
 
 document.addEventListener('keydown', function(e){
-  if(e.key === 'Escape'){ ['form','detail','anggota','fotoBox','isiFormP','buatFormP','hasilFormP'].forEach(tutup); }
+  if(e.key === 'Enter' && dlgEnter && !document.getElementById('dlg').hidden){ e.preventDefault(); dlgEnter(); return; }
+  if(e.key === 'Escape'){
+    if(!document.getElementById('dlg').hidden){ tutupDlg(); return; }
+    ['form','detail','anggota','fotoBox','isiFormP','buatFormP','hasilFormP','lainnya'].forEach(tutup);
+  }
 });
 
 /* ---------------- form ---------------- */
@@ -1950,8 +2128,7 @@ function renderForm(){
   var terisi = formTerisi();
   var list = pengurus() ? semua : semua.filter(formBuka);
   var html = '';
-  if(pengurus()) html += '<div style="margin:14px 0 12px"><button class="btn" onclick="bukaBuatForm()">+ Buat form</button></div>';
-  else html += '<div style="height:14px"></div>';
+  if(pengurus()) html += '<div class="hanya-lebar" style="margin:0 0 12px"><button class="btn" onclick="bukaBuatForm()">+ Buat form</button></div>';
   if(!list.length){
     html += '<div class="empty">' + (pengurus() ? 'Belum ada form. Pencet "Buat form" buat mulai.' : 'Belum ada form yang perlu diisi.') + '</div>';
     el.innerHTML = html; return;
@@ -2109,16 +2286,17 @@ function gantiStatusForm(id){
 }
 function hapusFormIni(id){
   var f = DATA.form.filter(function(x){ return x.ID === id; })[0]; if(!f) return;
-  if(!confirm('Hapus form "' + f.Judul + '" beserta ' + jawabanForm(id).length + ' jawabannya?')) return;
-  call('hapusForm', [id, KODE]).then(function(res){ segarkan(res); toast('Form dihapus'); }).catch(gagal);
+  tanya('Hapus form "' + f.Judul + '" beserta ' + jawabanForm(id).length + ' jawabannya?', function(){
+    call('hapusForm', [id, KODE]).then(function(res){ segarkan(res); toast('Form dihapus'); }).catch(gagal);
+  });
 }
 function bagikanForm(id){
   var f = DATA.form.filter(function(x){ return x.ID === id; })[0]; if(!f) return;
   var url = linkForm(id);
   if(navigator.share){ navigator.share({ title: f.Judul, text: 'Isi form: ' + f.Judul, url: url }).catch(function(){}); return; }
   var ok = function(){ toast('Link form disalin'); };
-  if(navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function(){ prompt('Salin link ini:', url); });
-  else prompt('Salin link ini:', url);
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function(){ tampilLink(url); });
+  else tampilLink(url);
 }
 
 /* ----- lihat jawaban (pengurus) ----- */
