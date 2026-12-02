@@ -38,7 +38,7 @@ const HEADERS = {
   Anggota: ['Nama', 'Peran', 'Kontak', 'Aktif', 'Urutan', 'Foto'],
   Profil: ['ID', 'Bagian', 'Judul', 'Isi', 'Urutan'],
   Catatan: ['ID', 'Tanggal', 'Judul', 'Isi', 'Pencatat', 'ID Program'],
-  Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal'],
+  Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal', 'Jenis', 'File'],
   Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
   Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat'],
   Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi'],
@@ -74,11 +74,12 @@ const API_FUNGSI = [
   'simpanKeuangan', 'hapusKeuangan',
   'simpanDokumentasi', 'hapusDokumentasi',
   'simpanForm', 'hapusForm', 'kirimJawaban',
-  'daftarNotif', 'hapusNotif', 'tesNotif'
+  'daftarNotif', 'hapusNotif', 'tesNotif',
+  'mulaiUnggah', 'unggahPotong'
 ];
 
 // fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
-const TANPA_BUANG_CACHE = ['getData', 'cekKode', 'daftarNotif', 'hapusNotif', 'tesNotif'];
+const TANPA_BUANG_CACHE = ['getData', 'cekKode', 'daftarNotif', 'hapusNotif', 'tesNotif', 'mulaiUnggah', 'unggahPotong'];
 
 function _json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -1019,7 +1020,127 @@ function simpanDokumentasi(payload) {
 function hapusDokumentasi(id, kode) {
   _guard(kode);
   const row = _findRow(SHEETS.dokumentasi, id);
-  if (row > 0) _sheet(SHEETS.dokumentasi).deleteRow(row);
+  if (row > 0) {
+    const sheet = _sheet(SHEETS.dokumentasi);
+    const file = sheet.getLastColumn() >= 7 ? String(sheet.getRange(row, 7).getValue()).trim() : '';
+    sheet.deleteRow(row);
+    // file hasil upload dari aplikasi ikut dibuang ke Sampah Drive (masih bisa dipulihkan 30 hari)
+    if (file) { try { DriveApp.getFileById(file).setTrashed(true); } catch (e) {} }
+  }
+  return getData();
+}
+
+/* ============================ UPLOAD FOTO & VIDEO ============================ */
+/*
+ * Foto/video dari aplikasi masuk ke folder Google Drive dokumentasi, satu subfolder per program.
+ * Setup: Script Properties > FOLDER_DOKUMENTASI = ID folder induk
+ * (bagian setelah /folders/ di link folder). Akun yang deploy harus jadi Editor folder itu.
+ * File dikirim dipotong-potong (3 MB) lewat upload "resumable" Google Drive,
+ * jadi video besar tetap bisa walau batas kiriman Apps Script kecil.
+ */
+
+const BATAS_UNGGAH_MB = 300;
+const POTONG_UNGGAH = 3 * 1024 * 1024; // kelipatan 256 KB, syarat upload resumable
+
+function _folderInduk() {
+  const id = String(_prop().getProperty('FOLDER_DOKUMENTASI') || '').trim();
+  if (!id) throw new Error('Folder dokumentasi belum diatur (Script Properties FOLDER_DOKUMENTASI).');
+  return DriveApp.getFolderById(id);
+}
+
+function _folderProgram(idProgram) {
+  const p = _prop();
+  let peta = {};
+  try { peta = JSON.parse(p.getProperty('FOLDER_PROGRAM') || '{}'); } catch (e) { peta = {}; }
+  const kunci = idProgram || '_umum';
+  if (peta[kunci]) {
+    try {
+      const f = DriveApp.getFolderById(peta[kunci]);
+      if (!f.isTrashed()) return f;
+    } catch (e) {}
+  }
+  const induk = _folderInduk();
+  let nama = 'Lain-lain';
+  if (idProgram) {
+    const prog = _read(SHEETS.program).filter(function (x) { return x.ID === idProgram; })[0];
+    if (!prog) throw new Error('Program tidak ditemukan.');
+    const tgl = prog['Tanggal Mulai'];
+    nama = String(prog['Nama Program'] || 'Program').replace(/[\\/:*?"<>|]+/g, ' ').trim() +
+      (/^\d{4}-\d{2}/.test(tgl) ? ' (' + _tglIndo(tgl).replace(/^\d+ /, '') + ')' : '');
+  }
+  const ada = induk.getFoldersByName(nama);
+  const f = ada.hasNext() ? ada.next() : induk.createFolder(nama);
+  peta[kunci] = f.getId();
+  p.setProperty('FOLDER_PROGRAM', JSON.stringify(peta));
+  return f;
+}
+
+function mulaiUnggah(payload) {
+  const d = typeof payload === 'string' ? JSON.parse(payload) : (payload || {});
+  const mime = String(d.mime || '').toLowerCase();
+  if (!/^(image|video)\//.test(mime)) throw new Error('Cuma bisa upload foto atau video.');
+  const ukuran = Number(d.ukuran);
+  if (!(ukuran > 0)) throw new Error('File kosong.');
+  if (ukuran > BATAS_UNGGAH_MB * 1024 * 1024) throw new Error('File terlalu besar (maks ' + BATAS_UNGGAH_MB + ' MB). Kirim lewat link aja.');
+  const folder = _folderProgram(String(d.idProgram || ''));
+  const nama = String(d.nama || 'dokumentasi').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120);
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime,
+      'X-Upload-Content-Length': String(ukuran) },
+    payload: JSON.stringify({ name: nama, parents: [folder.getId()], description: 'Upload dari dashboard Ashabul Istiqomah' })
+  });
+  const lok = res.getHeaders()['Location'] || res.getHeaders()['location'];
+  if (res.getResponseCode() !== 200 || !lok) throw new Error('Gagal mulai upload ke Drive (' + res.getResponseCode() + ').');
+  const sesi = Utilities.getUuid();
+  CacheService.getScriptCache().put('unggah_' + sesi, JSON.stringify({
+    url: lok, ukuran: ukuran, mime: mime, idProgram: String(d.idProgram || ''),
+    judul: String(d.judul || nama).trim().slice(0, 150), tanggal: String(d.tanggal || '')
+  }), 21600);
+  return { sesi: sesi, potong: POTONG_UNGGAH };
+}
+
+function unggahPotong(sesi, mulai, b64) {
+  const c = CacheService.getScriptCache();
+  const raw = c.get('unggah_' + String(sesi || ''));
+  if (!raw) throw new Error('Sesi upload habis, coba upload ulang.');
+  const s = JSON.parse(raw);
+  mulai = Number(mulai);
+  const isi = Utilities.base64Decode(String(b64 || ''));
+  if (!isi.length || isi.length > POTONG_UNGGAH || mulai < 0 || mulai + isi.length > s.ukuran) throw new Error('Potongan file tidak valid.');
+  const akhir = mulai + isi.length - 1;
+  const res = UrlFetchApp.fetch(s.url, {
+    method: 'put', contentType: s.mime, payload: isi, muteHttpExceptions: true, followRedirects: false,
+    headers: { 'Content-Range': 'bytes ' + mulai + '-' + akhir + '/' + s.ukuran }
+  });
+  const kode = res.getResponseCode();
+  if (kode === 308) return { lanjut: true, diterima: akhir + 1 };
+  if (kode !== 200 && kode !== 201) throw new Error('Upload ke Drive gagal (' + kode + ').');
+  const fileId = JSON.parse(res.getContentText()).id;
+  c.remove('unggah_' + sesi);
+
+  // biar bisa dilihat di aplikasi tanpa login Google
+  try { DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+
+  const sheet = _sheet(SHEETS.dokumentasi);
+  if (String(sheet.getRange(1, 6).getValue()).trim() !== 'Jenis') sheet.getRange(1, 6, 1, 2).setValues([['Jenis', 'File']]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const baris = [_newId('DK'), s.idProgram, s.judul,
+      'https://drive.google.com/file/d/' + fileId + '/view',
+      /^\d{4}-\d{2}-\d{2}$/.test(s.tanggal) ? s.tanggal : Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd'),
+      /^video\//.test(s.mime) ? 'video' : 'foto', fileId];
+    const row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
+    sheet.getRange(row, 5).setNumberFormat('@');
+    const prog = s.idProgram ? (_read(SHEETS.program).filter(function (x) { return x.ID === s.idProgram; })[0] || {}) : {};
+    _antriNotif('info', '📸 Foto & video baru' + (prog['Nama Program'] ? ': ' + prog['Nama Program'] : ''),
+      'Ada dokumentasi baru, liat yuk.', './#dokumentasi', 'dok-' + (s.idProgram || 'umum'));
+  } finally {
+    lock.releaseLock();
+  }
+  _hapusCache();
   return getData();
 }
 

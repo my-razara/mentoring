@@ -577,6 +577,46 @@
   }
 
   /* ---------- dokumentasi ---------- */
+  .up-box{display:flex;flex-direction:column;gap:10px;}
+  .up-pilih{display:flex;align-items:center;justify-content:center;gap:9px;border:1.5px dashed #9FBBCB;border-radius:12px;
+    padding:16px 12px;background:#F2F7FA;color:var(--primary);font-weight:800;font-size:14.5px;cursor:pointer;text-align:center;}
+  .up-pilih svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .up-pilih input{display:none;}
+  .up-pilih.mati{opacity:.55;pointer-events:none;}
+  .up-i{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .up-i .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .up-i .pb{width:90px;height:6px;border-radius:4px;background:#E3EAEF;overflow:hidden;flex-shrink:0;}
+  .up-i .pb i{display:block;height:100%;background:var(--primary);transition:width .2s;}
+  .up-i .st{width:46px;text-align:right;color:var(--muted);flex-shrink:0;font-size:12px;}
+  .up-i.ok .pb i{background:#2E9E5B;} .up-i.gagal .st{color:var(--danger);}
+  .album-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px;}
+  .album-h h4{margin:0;}
+  .album-h span{font-size:12.5px;color:var(--muted);flex-shrink:0;}
+  .galeri{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;}
+  @media(min-width:640px){.galeri{grid-template-columns:repeat(4,1fr);gap:6px;}}
+  @media(min-width:1000px){.galeri{grid-template-columns:repeat(6,1fr);}}
+  .galeri button{position:relative;aspect-ratio:1;border:none;padding:0;border-radius:8px;overflow:hidden;background:#D5E0E7;cursor:pointer;}
+  .galeri img{width:100%;height:100%;object-fit:cover;display:block;}
+  .galeri .vid{position:absolute;inset:auto auto 6px 6px;background:rgba(0,0,0,.6);color:#fff;border-radius:20px;
+    padding:2px 8px 2px 6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:3px;}
+  .galeri .vid svg{width:12px;height:12px;fill:#fff;}
+  .galeri .lebih{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);font-size:14px;background:#E3EAEF;}
+  .lihat{position:fixed;inset:0;z-index:75;padding-top:env(safe-area-inset-top);background:rgba(3,10,14,.94);display:flex;flex-direction:column;}
+  .lihat[hidden]{display:none;}
+  .lihat .atas{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;color:#fff;}
+  .lihat .atas .tx{flex:1;min-width:0;}
+  .lihat .atas b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lihat .atas small{font-size:12px;color:#A9BCC7;}
+  .lihat .tb{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:10px;height:38px;min-width:38px;padding:0 11px;
+    font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;}
+  .lihat .tb.merah{background:rgba(214,69,51,.85);}
+  .lihat .tb[hidden]{display:none;}
+  .lihat .isi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0 6px 14px;}
+  .lihat .isi img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;}
+  .lihat .isi iframe{width:100%;max-width:960px;height:100%;max-height:72vh;border:0;border-radius:8px;background:#000;}
+  .lihat .nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;
+    background:rgba(255,255,255,.16);color:#fff;font-size:24px;line-height:1;}
+  .lihat .nav.kiri{left:8px;} .lihat .nav.kanan{right:8px;}
   .dok{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-top:1px solid var(--line);}
   .dok:first-child{border-top:none;padding-top:0;}
   .dok .ikon{
@@ -781,6 +821,14 @@
 
 <div class="overlay dlg-wrap" id="dlg" hidden onclick="if(event.target===this)tutupDlg()">
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgJudul"><div id="dlgIsi"></div></div>
+</div>
+
+<div class="lihat" id="lihat" hidden role="dialog" aria-modal="true" aria-label="Lihat dokumentasi">
+  <div class="atas"><div class="tx"><b id="lhJudul"></b><small id="lhSub"></small></div>
+    <a class="tb" id="lhDrive" target="_blank" rel="noopener">Drive</a>
+    <button class="tb merah" id="lhHapus" hidden>Hapus</button>
+    <button class="tb" onclick="tutupLihat()" aria-label="Tutup">&times;</button></div>
+  <div class="isi" id="lhIsi"></div>
 </div>
 
 <div class="overlay" id="detail" hidden onclick="if(event.target===this)tutup('detail')">
@@ -1909,12 +1957,57 @@ function namaProgram(id){
   var p = DATA.program.filter(function(x){ return x.ID === id; })[0];
   return p ? p['Nama Program'] : '';
 }
+function fotoDok(k, sz){ return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(k.File) + '&sz=' + (sz || 'w400'); }
+function mediaDok(){ return (DATA.dokumentasi || []).filter(function(k){ return k.File && (k.Jenis === 'foto' || k.Jenis === 'video'); }); }
+var ikonPlay = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+function petakGaleri(list, batas){
+  var tampil = batas && list.length > batas ? list.slice(0, batas - 1) : list;
+  return '<div class="galeri">' + tampil.map(function(k){
+    return '<button onclick="bukaLihat(\'' + k.ID + '\')" aria-label="' + esc(k.Judul) + '">' +
+      '<img loading="lazy" src="' + fotoDok(k) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
+      (k.Jenis === 'video' ? '<span class="vid">' + ikonPlay + 'Video</span>' : '') + '</button>';
+  }).join('') + (tampil.length < list.length ? '<button class="lebih" onclick="albumDok=\'' + (list[0]['ID Program'] || '_umum') + '\';pindah(\'dokumentasi\')">+' + (list.length - tampil.length) + '</button>' : '') + '</div>';
+}
+var albumDok = '', UNGGAH = [], unggahJalan = false;
 function renderDok(){
   var el = document.getElementById('dokBody');
-  var list = DATA.dokumentasi.filter(function(k){ return k.Judul && k.Link; });
+  var list = DATA.dokumentasi.filter(function(k){ return k.Judul && k.Link && !k.File; });
+  var media = mediaDok();
   var html = '';
 
-  html += '<div class="block">' + (list.length ? list.map(function(k){
+  // upload
+  html += '<div class="block up-box"><h4 style="margin:0">Upload foto &amp; video</h4>' +
+    '<div class="field" style="margin:0"><label for="up_prog">Masuk ke album</label><select id="up_prog">' +
+    '<option value="">Lain-lain</option>' +
+    DATA.program.map(function(p){ return '<option value="' + esc(p.ID) + '">' + esc(p['Nama Program']) + '</option>'; }).join('') +
+    '</select></div>' +
+    '<label class="up-pilih' + (unggahJalan ? ' mati' : '') + '"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>' +
+    '<span>' + (unggahJalan ? 'Lagi upload...' : 'Pilih foto atau video') + '</span>' +
+    '<input type="file" id="up_file" accept="image/*,video/*" multiple onchange="pilihUnggah(this)"></label>' +
+    '<div id="upList"></div></div>';
+
+  // galeri per album
+  var urut = [], grup = {};
+  media.forEach(function(k){
+    var g = k['ID Program'] || '_umum';
+    if(!grup[g]){ grup[g] = []; urut.push(g); }
+    grup[g].push(k);
+  });
+  if(albumDok && !grup[albumDok]) albumDok = '';
+  if(urut.length > 1){
+    html += '<div class="field" style="margin:14px 0 0"><select id="albumSel" aria-label="Pilih album" onchange="albumDok=this.value;renderDok()">' +
+      '<option value="">Semua album (' + media.length + ')</option>' + urut.map(function(g){
+        return '<option value="' + esc(g) + '"' + (albumDok === g ? ' selected' : '') + '>' + esc(g === '_umum' ? 'Lain-lain' : (namaProgram(g) || 'Program')) +
+          ' (' + grup[g].length + ')</option>';
+      }).join('') + '</select></div>';
+  }
+  (albumDok ? [albumDok] : urut).forEach(function(g){
+    html += '<div class="block" style="margin-top:12px"><div class="album-h"><h4>' + esc(g === '_umum' ? 'Lain-lain' : (namaProgram(g) || 'Program')) + '</h4>' +
+      '<span>' + grup[g].length + ' file</span></div>' + petakGaleri(grup[g], albumDok ? 0 : 12) + '</div>';
+  });
+
+  // link album
+  html += '<div class="block" style="margin-top:12px"><h4>Link album</h4>' + (list.length ? list.map(function(k){
     var sub = [k.Tanggal ? tanggal(k.Tanggal) : '', namaProgram(k['ID Program'])].filter(Boolean).join(' — ');
     return '<div class="dok">' +
       '<div class="ikon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/>' +
@@ -1925,10 +2018,10 @@ function renderDok(){
         '<button class="btn ghost sm" onclick="editDkMulai(\'' + k.ID + '\')">Edit</button>' +
         '<button class="btn danger sm" onclick="hapusDk(\'' + k.ID + '\')">Hapus</button></div>' : '') +
       '</div>';
-  }).join('') : '<p style="margin:0;font-size:13.5px;color:var(--muted)">Belum ada dokumentasi.</p>') + '</div>';
+  }).join('') : '<p style="margin:0;font-size:13.5px;color:var(--muted)">Belum ada link album.</p>') + '</div>';
 
   var ed = editDk ? list.filter(function(k){ return k.ID === editDk; })[0] : null;
-  html += '<div class="block" style="margin-top:12px"><h4>' + (ed ? 'Edit dokumentasi' : 'Tambah dokumentasi') + '</h4>' +
+  html += '<div class="block" style="margin-top:12px"><h4>' + (ed ? 'Edit link album' : 'Tambah link album') + '</h4>' +
     '<div class="field"><label for="dk_judul">Judul</label>' +
     '<input id="dk_judul" placeholder="Foto Milad Mentoring 2026" value="' + esc(ed ? ed.Judul : '') + '"></div>' +
     '<div class="field"><label for="dk_link">Link album atau folder</label>' +
@@ -1941,14 +2034,158 @@ function renderDok(){
     '<div class="field"><label for="dk_tgl">Tanggal</label>' +
     '<input id="dk_tgl" type="date" value="' + esc(ed ? ed.Tanggal : '') + '"></div></div>' +
     '<div style="display:flex;gap:8px">' +
-    '<button class="btn" style="flex:1" onclick="kirimDk()">' + (ed ? 'Simpan perubahan' : 'Tambah dokumentasi') + '</button>' +
+    '<button class="btn" style="flex:1" onclick="kirimDk()">' + (ed ? 'Simpan perubahan' : 'Tambah link') + '</button>' +
     (ed ? '<button class="btn ghost" onclick="editDkBatal()">Batal</button>' : '') +
     '</div></div>';
 
   el.innerHTML = html;
   var sel = document.getElementById('dk_prog');
   if(sel && ed) sel.value = ed['ID Program'] || '';
+  var up = document.getElementById('up_prog');
+  if(up) up.value = upProg;
+  if(up) up.onchange = function(){ upProg = up.value; };
+  gambarUnggah();
 }
+
+/* ----- upload foto & video ke Google Drive ----- */
+var upProg = '';
+function gambarUnggah(){
+  var el = document.getElementById('upList'); if(!el) return;
+  el.innerHTML = UNGGAH.map(function(u){
+    return '<div class="up-i ' + (u.status === 'ok' ? 'ok' : u.status === 'gagal' ? 'gagal' : '') + '"><span class="nm">' + esc(u.nama) + '</span>' +
+      '<span class="pb"><i style="width:' + u.persen + '%"></i></span><span class="st">' +
+      (u.status === 'ok' ? 'Beres' : u.status === 'gagal' ? 'Gagal' : u.status === 'antri' ? 'Antri' : u.persen + '%') + '</span></div>';
+  }).join('') + (UNGGAH.some(function(u){ return u.status === 'gagal'; }) ?
+    '<p class="salah" style="margin:6px 0 0;font-size:12.5px;color:var(--danger)">' + esc(UNGGAH.filter(function(u){ return u.status === 'gagal'; })[0].pesan || '') + '</p>' : '');
+}
+function pilihUnggah(inp){
+  var files = [].slice.call(inp.files || []);
+  inp.value = '';
+  if(!files.length) return;
+  var prog = (document.getElementById('up_prog') || {}).value || '';
+  upProg = prog;
+  UNGGAH = UNGGAH.filter(function(u){ return u.status !== 'ok' && u.status !== 'gagal'; });
+  files.forEach(function(f){
+    if(!/^(image|video)\//.test(f.type)){ toast(f.name + ' bukan foto/video', true); return; }
+    UNGGAH.push({ file: f, nama: f.name, prog: prog, persen: 0, status: 'antri' });
+  });
+  gambarUnggah();
+  if(!unggahJalan) jalankanUnggah();
+}
+function jalankanUnggah(){
+  var u = UNGGAH.filter(function(x){ return x.status === 'antri'; })[0];
+  if(!u){
+    unggahJalan = false;
+    var ok = UNGGAH.filter(function(x){ return x.status === 'ok'; }).length;
+    if(TAB === 'dokumentasi') renderDok();
+    if(ok) toast(ok + ' file masuk ke Drive');
+    return;
+  }
+  if(!unggahJalan){ unggahJalan = true; if(TAB === 'dokumentasi') renderDok(); }
+  u.status = 'jalan'; gambarUnggah();
+  unggahSatu(u).then(function(d){
+    u.status = 'ok'; u.persen = 100;
+    if(d && d.program){ DATA = d; simpanLokal(d); if(TAB !== 'dokumentasi') render(); }
+  }).catch(function(e){
+    u.status = 'gagal'; u.pesan = (e && e.message) || 'Upload gagal';
+  }).then(function(){ gambarUnggah(); jalankanUnggah(); });
+}
+// foto dikecilin dulu (maks 2048 px) biar upload cepat & hemat kuota
+function kecilkanFoto(f){
+  if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || !window.createImageBitmap) return Promise.resolve(f);
+  return createImageBitmap(f).then(function(bmp){
+    var maks = 2048, sk = Math.min(1, maks / Math.max(bmp.width, bmp.height));
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * sk); cv.height = Math.round(bmp.height * sk);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    return new Promise(function(ok){ cv.toBlob(function(b){ ok(b && b.size < f.size ? b : f); }, 'image/jpeg', 0.86); });
+  }).catch(function(){ return f; });
+}
+function keBase64(blob){
+  return new Promise(function(ok, gagal){
+    var r = new FileReader();
+    r.onload = function(){ ok(String(r.result).split(',')[1] || ''); };
+    r.onerror = function(){ gagal(new Error('File nggak kebaca')); };
+    r.readAsDataURL(blob);
+  });
+}
+function cobaLagi(fn, kali){
+  return fn().catch(function(e){
+    if(kali <= 1) throw e;
+    return new Promise(function(ok){ setTimeout(ok, 1500); }).then(function(){ return cobaLagi(fn, kali - 1); });
+  });
+}
+function unggahSatu(u){
+  return kecilkanFoto(u.file).then(function(blob){
+    var jpg = blob !== u.file;
+    var nama = jpg ? u.nama.replace(/\.[^.]+$/, '') + '.jpg' : u.nama;
+    var mime = jpg ? 'image/jpeg' : (u.file.type || 'application/octet-stream');
+    var tgl = u.file.lastModified ? new Date(u.file.lastModified) : new Date();
+    return panggil('mulaiUnggah', [{ idProgram: u.prog, nama: nama, mime: mime, ukuran: blob.size,
+      judul: nama.replace(/\.[^.]+$/, ''), tanggal: tgl.getFullYear() + '-' + dua(tgl.getMonth() + 1) + '-' + dua(tgl.getDate()) }])
+    .then(function(s){
+      var mulai = 0;
+      var kirim = function(){
+        var potong = blob.slice(mulai, Math.min(mulai + s.potong, blob.size));
+        return keBase64(potong).then(function(b64){
+          return cobaLagi(function(){ return panggil('unggahPotong', [s.sesi, mulai, b64]); }, 3);
+        }).then(function(r){
+          mulai += potong.size;
+          u.persen = Math.min(99, Math.round(mulai / blob.size * 100)); gambarUnggah();
+          if(r && r.lanjut) return kirim();
+          return r;
+        });
+      };
+      return kirim();
+    });
+  });
+}
+window.addEventListener('beforeunload', function(e){
+  if(unggahJalan){ e.preventDefault(); e.returnValue = ''; }
+});
+
+/* ----- lihat foto / video ----- */
+var lhList = [], lhPos = 0;
+function bukaLihat(id, daftar){
+  var semua = daftar || mediaDok();
+  var k = semua.filter(function(x){ return x.ID === id; })[0]; if(!k) return;
+  lhList = semua.filter(function(x){ return (x['ID Program'] || '') === (k['ID Program'] || ''); });
+  lhPos = lhList.indexOf(k);
+  gambarLihat();
+  document.getElementById('lihat').hidden = false;
+}
+function gambarLihat(){
+  var k = lhList[lhPos]; if(!k) return tutupLihat();
+  document.getElementById('lhJudul').textContent = k.Judul;
+  document.getElementById('lhSub').textContent = [namaProgram(k['ID Program']) || 'Lain-lain', k.Tanggal ? tanggal(k.Tanggal) : '',
+    (lhPos + 1) + '/' + lhList.length].filter(Boolean).join(' · ');
+  document.getElementById('lhDrive').href = k.Link;
+  var hp = document.getElementById('lhHapus');
+  hp.hidden = !pengurus();
+  hp.onclick = function(){ tutupLihat(); hapusDk(k.ID); };
+  document.getElementById('lhIsi').innerHTML = (k.Jenis === 'video'
+    ? '<iframe src="https://drive.google.com/file/d/' + encodeURIComponent(k.File) + '/preview" allow="autoplay; fullscreen" allowfullscreen title="' + esc(k.Judul) + '"></iframe>'
+    : '<img src="' + fotoDok(k, 'w2000') + '" alt="' + esc(k.Judul) + '">') +
+    (lhList.length > 1 ? '<button class="nav kiri" onclick="geserLihat(-1)" aria-label="Sebelumnya">&#8249;</button>' +
+      '<button class="nav kanan" onclick="geserLihat(1)" aria-label="Berikutnya">&#8250;</button>' : '');
+}
+function geserLihat(n){ lhPos = (lhPos + n + lhList.length) % lhList.length; gambarLihat(); }
+function tutupLihat(){ document.getElementById('lihat').hidden = true; document.getElementById('lhIsi').innerHTML = ''; }
+document.addEventListener('keydown', function(e){
+  if(document.getElementById('lihat').hidden) return;
+  if(e.key === 'Escape') tutupLihat();
+  else if(e.key === 'ArrowLeft') geserLihat(-1);
+  else if(e.key === 'ArrowRight') geserLihat(1);
+});
+(function(){
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ if(!document.getElementById('lihat').hidden && e.target.tagName === 'IMG') x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if(Math.abs(dx) > 50) geserLihat(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 function editDkMulai(id){ editDk = id; render(); window.scrollTo(0, document.body.scrollHeight); }
 function editDkBatal(){ editDk = null; render(); }
 function kirimDk(){
@@ -2071,9 +2308,11 @@ function bukaDetail(id, diam){
     html += '<div class="block"><h4>Catatan pertemuan</h4>' + ctProg.map(function(c){ return kartuCatatan(c, false); }).join('') + '</div>';
   }
 
-  var dok = DATA.dokumentasi.filter(function(k){ return k['ID Program'] === id && k.Judul && k.Link; });
-  if(dok.length){
-    html += '<div class="block"><h4>Dokumentasi</h4>' + dok.map(function(k){
+  var dok = DATA.dokumentasi.filter(function(k){ return k['ID Program'] === id && k.Judul && k.Link && !k.File; });
+  var dokMedia = mediaDok().filter(function(k){ return k['ID Program'] === id; });
+  if(dok.length || dokMedia.length){
+    html += '<div class="block"><h4>Dokumentasi</h4>' + (dokMedia.length ? '<div style="margin-bottom:' + (dok.length ? 10 : 0) + 'px">' +
+      petakGaleri(dokMedia, 9).replace(/albumDok=/g, 'tutup(\'detail\');albumDok=') + '</div>' : '') + dok.map(function(k){
       return '<div class="dok"><div class="ikon"><svg viewBox="0 0 24 24">' +
         '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/>' +
         '<path d="M4 16.5 9.5 12l4 3.5L16 13.5l4 3.5"/></svg></div>' +

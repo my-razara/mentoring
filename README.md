@@ -60,3 +60,15 @@ Notif dikirim lewat Firebase Cloud Messaging (project Firebase yang sama dengan 
 Jadwal: info/form dikirim paling lambat 1 menit setelah disimpan; alarm kegiatan H-1 jam 19.00 WIB
 dan 1 jam sebelum mulai (jam 07.00 kalau jam acara kosong); pengingat form H-1 jam 19.00;
 adzan sesuai kota (jadwal Kemenag dari aladhan.com). Daftar HP tersimpan di sheet `Notif`.
+
+## Upload foto & video dokumentasi
+
+Foto/video yang diupload dari halaman Dokumentasi masuk ke folder Google Drive, satu subfolder per program.
+
+1. Script Properties: tambah `FOLDER_DOKUMENTASI` = ID folder induk (bagian setelah `/folders/` di link folder).
+   Akun yang deploy Apps Script harus jadi Editor folder itu.
+2. Paste `Code.gs` terbaru, jalankan fungsi apa saja sekali dari editor (misal `pasangPemicu`) lalu izinkan akses Drive.
+3. Deploy > Manage deployments > edit > New version.
+
+Foto otomatis dikecilkan (maks 2048 px), video dikirim per 3 MB (maks 300 MB per file).
+File yang diupload memakai kuota Drive akun yang deploy. Hapus dokumentasi (pengurus) ikut membuang file ke Sampah Drive.
