@@ -115,8 +115,8 @@
   .summary div:nth-child(n+3){border-bottom:none;}
   .summary b{display:block;font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;}
   .summary span{font-size:13px;font-weight:500;color:var(--muted);}
-  .summary .berjalan b{color:var(--primary);}
-  .summary .selesai b{color:#8A6413;}
+  .summary .berjalan b{color:#2D7FB8;}
+  .summary .selesai b{color:#2E9E5B;}
   @media(min-width:640px){
     .summary{grid-template-columns:repeat(4,1fr);}
     .summary div{border-bottom:none;}
@@ -147,20 +147,25 @@
   }
   .card p{margin:0;}
   .card:hover{border-color:#B3C4CE;}
-  .card.s-Berjalan{border-left-color:var(--primary);}
-  .card.s-Persiapan{border-left-color:var(--brass);}
-  .card.s-Selesai{border-left-color:#7C9DB1;}
-  .card.s-Batal{border-left-color:#C9A5A5;}
+  .card.s-Rencana{border-left-color:#9AACB8;}
+  .card.s-Persiapan{border-left-color:#D19A1F;}
+  .card.s-Berjalan{border-left-color:#2D7FB8;}
+  .card.s-Selesai{border-left-color:#2E9E5B;}
+  .card.s-Batal{border-left-color:#C25555;}
+  .card.s-Selesai .bar i{background:#2E9E5B;}
+  .card.s-Persiapan .bar i{background:#D19A1F;}
+  .card.s-Batal .bar i{background:#C25555;}
   .card .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
   .card h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-0.01em;}
   .pill{
     font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap;
     background:#E3EAEF;color:#3A505C;
   }
-  .pill.s-Berjalan{background:#D3E5F0;color:#093A50;}
-  .pill.s-Persiapan{background:#F6E9C8;color:#6B4E0C;}
-  .pill.s-Selesai{background:#E0E7EC;color:#334956;}
-  .pill.s-Batal{background:#F2DEDE;color:#7E3030;}
+  .pill.s-Rencana{background:#E6ECF0;color:#3E5260;}
+  .pill.s-Persiapan{background:#FBEBC6;color:#7A5408;}
+  .pill.s-Berjalan{background:#D6E8F5;color:#0E4D78;}
+  .pill.s-Selesai{background:#D9F2E2;color:#1B6B3C;}
+  .pill.s-Batal{background:#F7DCDC;color:#8E2A2A;}
   .meta{margin:6px 0 0;font-size:13.5px;font-weight:500;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;}
   .bar{height:6px;background:#D7E0E6;border-radius:3px;margin-top:11px;overflow:hidden;}
   .bar i{display:block;height:100%;background:var(--primary);border-radius:3px;}
@@ -331,6 +336,24 @@
   .impor b{display:block;font-size:14.5px;}
   .impor span{font-size:12.5px;color:var(--muted);}
 
+  .notice{display:flex;align-items:center;gap:12px;background:#FFF6E0;border:1px solid #EBCB7A;border-radius:var(--radius);
+    padding:12px 14px;margin:0 0 12px;}
+  .notice .ik{width:38px;height:38px;border-radius:11px;background:#F6DE9E;color:#6B4A05;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .notice .ik svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .notice .tx{flex:1;min-width:0;}
+  .notice b{display:block;font-size:14.5px;}
+  .notice span{font-size:12.5px;color:#6B5A33;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .notice .btn{flex-shrink:0;background:#B9820F;}
+  .badge{position:absolute;top:-4px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#D23B3B;
+    color:#fff;font-size:10.5px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px #fff;}
+  .tabbar .pil{position:relative;}
+  .sidenav .badge{position:static;margin-left:auto;box-shadow:none;}
+  .dlg .flist{list-style:none;margin:0 0 12px;padding:0;}
+  .dlg .flist li{padding:9px 0;border-top:1px solid var(--line);}
+  .dlg .flist li:first-child{border-top:none;}
+  .dlg .flist b{display:block;font-size:14.5px;}
+  .dlg .flist span{font-size:12.5px;color:var(--muted);}
+
   /* ---------- form ---------- */
   .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0;}
   .field label{font-size:13px;font-weight:600;color:var(--muted);}
@@ -440,9 +463,11 @@
     width:5px;height:5px;border-radius:50%;background:var(--primary);
   }
   .kal-cell.ada.pilih .titik{background:#fff;}
-  .kal-cell .titik.s-Persiapan{background:var(--brass);}
-  .kal-cell .titik.s-Selesai{background:#7C9DB1;}
-  .kal-cell .titik.s-Batal{background:#C9A5A5;}
+  .kal-cell .titik.s-Rencana{background:#8A9BA6;}
+  .kal-cell .titik.s-Persiapan{background:#D19A1F;}
+  .kal-cell .titik.s-Berjalan{background:#2D7FB8;}
+  .kal-cell .titik.s-Selesai{background:#2E9E5B;}
+  .kal-cell .titik.s-Batal{background:#C25555;}
   .kal-info{
     margin-top:9px;padding-top:9px;border-top:1px solid var(--line);
     display:flex;flex-direction:column;gap:6px;
@@ -663,6 +688,7 @@
 
   <div id="app" hidden>
     <section class="page" id="page-program">
+      <div id="formNotice"></div>
       <div class="install-card" id="installCard" hidden>
         <div><b>Pasang sebagai aplikasi</b><span>Buka dashboard langsung dari layar utama HP.</span></div>
         <button class="btn sm" onclick="pasangApp()">Install</button>
@@ -1087,6 +1113,7 @@ function muat(){
   call('getData').then(function(d){
     simpanLokal(d);
     if(DATA) segarkan(d); else tampilkan(d);
+    setTimeout(ingatkanForm, 400);
   }).catch(function(e){
     console.error(e);
     if(DATA){ toast('Gagal memperbarui data, yang tampil data terakhir.', true); return; }
@@ -1246,6 +1273,7 @@ function pasangTab(){
       (TAB === t.id ? ' aria-current="page"' : '') + '>' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.ikon + '</svg>' +
       (t.id === 'dokumentasi' ? '<span class="lbl-pendek">' + t.label + '</span><span class="lbl-panjang">Dokumentasi</span>' : t.label) +
+      (t.id === 'form' && jmlFormBaru() ? '<span class="badge">' + jmlFormBaru() + '</span>' : '') +
       '</button>';
   }).join('');
   document.getElementById('sidenav').innerHTML = html;
@@ -1253,7 +1281,8 @@ function pasangTab(){
   var bawah = ['program', 'form', 'keuangan'].map(function(id){
     var t = TABS.filter(function(x){ return x.id === id; })[0];
     return '<button class="' + (TAB === id ? 'on' : '') + '" onclick="pindah(\'' + id + '\')"' + (TAB === id ? ' aria-current="page"' : '') + '>' +
-      '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true">' + ikon(id) + '</svg></span>' + t.label + '</button>';
+      '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true">' + ikon(id) + '</svg>' +
+      (id === 'form' && jmlFormBaru() ? '<span class="badge">' + jmlFormBaru() + '</span>' : '') + '</span>' + t.label + '</button>';
   }).join('');
   var diLainnya = ['profil', 'pengurus', 'catatan', 'dokumentasi'].indexOf(TAB) > -1;
   bawah += '<button class="' + (diLainnya ? 'on' : '') + '" onclick="bukaLainnya()">' +
@@ -1341,6 +1370,7 @@ function render(){
   renderKeuangan();
   renderDok();
   renderForm();
+  renderNoticeForm();
   renderCatatanHal();
 }
 
@@ -2305,6 +2335,41 @@ function renderForm(){
   el.innerHTML = html;
 }
 
+/* ----- pengingat form yang belum diisi ----- */
+function formBaru(){
+  if(!DATA || !DATA.form) return [];
+  var t = formTerisi();
+  return DATA.form.filter(function(f){ return formBuka(f) && t.indexOf(f.ID) === -1; });
+}
+function jmlFormBaru(){ return formBaru().length; }
+var ikonForm = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg>';
+function renderNoticeForm(){
+  var el = document.getElementById('formNotice'); if(!el) return;
+  var l = formBaru();
+  el.innerHTML = l.length ? '<div class="notice"><span class="ik">' + ikonForm + '</span><span class="tx"><b>' +
+    (l.length === 1 ? 'Ada form yang perlu diisi' : 'Ada ' + l.length + ' form yang perlu diisi') + '</b><span>' + esc(l[0].Judul) +
+    (l[0].Tenggat ? ' · sampai ' + tanggal(l[0].Tenggat) : '') + '</span></span>' +
+    '<button class="btn sm" onclick="' + (l.length === 1 ? 'bukaIsiForm(\'' + l[0].ID + '\')' : 'pindah(\'form\')') + '">Isi</button></div>' : '';
+  pasangTab();
+}
+function ingatkanForm(){
+  if(!DATA || location.hash) return;
+  var l = formBaru(); if(!l.length) return;
+  var kunci = l.map(function(f){ return f.ID; }).sort().join(',');
+  try { if(sessionStorage.getItem('ai_form_ingat') === kunci) return; sessionStorage.setItem('ai_form_ingat', kunci); } catch(e){}
+  if(!document.getElementById('dlg').hidden) return;
+  bukaDlg('<h3 id="dlgJudul">' + (l.length === 1 ? 'Ada form yang perlu diisi' : 'Ada ' + l.length + ' form yang perlu diisi') + '</h3>' +
+    '<ul class="flist">' + l.map(function(f){
+      return '<li><b>' + esc(f.Judul) + '</b><span>' + (f.Tenggat ? 'Diisi sebelum ' + tanggal(f.Tenggat) : 'Belum ada batas waktu') + '</span></li>';
+    }).join('') + '</ul>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Nanti aja</button>' +
+    '<button class="btn" id="ingatOk">Isi sekarang</button></div>', 'ingatOk');
+  document.getElementById('ingatOk').onclick = function(){
+    tutupDlg();
+    if(l.length === 1) bukaIsiForm(l[0].ID); else pindah('form');
+  };
+}
+
 /* ----- isi form (semua orang) ----- */
 function bukaIsiForm(id){
   var f = (DATA.form || []).filter(function(x){ return x.ID === id; })[0];
@@ -2354,7 +2419,7 @@ function kirimIsiForm(id){
     document.getElementById('isiBody').innerHTML = '<div class="block terkirim"><b>Jawaban terkirim</b>' +
       '<span style="color:var(--muted);font-size:14px">Jazakallahu khairan sudah mengisi.</span>' +
       '<div style="margin-top:16px"><button class="btn ghost" onclick="tutup(\'isiFormP\')">Tutup</button></div></div>';
-    renderForm();
+    renderForm(); renderNoticeForm();
     if(pengurus()) call('getData').then(segarkan).catch(function(){});
   }).catch(function(e){ b.disabled = false; b.textContent = 'Kirim jawaban'; gagal(e); });
 }
