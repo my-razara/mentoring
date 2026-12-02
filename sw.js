@@ -1,7 +1,7 @@
 // Service worker dashboard mentoring.
 // Tampilan disimpan biar aplikasi kebuka cepat; data dari Apps Script selalu ambil langsung.
 // Juga yang nampilin notifikasi (dikirim Apps Script lewat Firebase Cloud Messaging).
-const CACHE = 'mentoring-v12';
+const CACHE = 'mentoring-v13';
 const META = 'mentoring-meta';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-maskable-192.png', 'icons/badge-96.png'];
 

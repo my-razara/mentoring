@@ -75,7 +75,7 @@ const API_FUNGSI = [
   'simpanDokumentasi', 'hapusDokumentasi',
   'simpanForm', 'hapusForm', 'kirimJawaban',
   'daftarNotif', 'hapusNotif', 'tesNotif',
-  'mulaiUnggah', 'unggahPotong'
+  'mulaiUnggah', 'unggahPotong', 'catatUnggahan'
 ];
 
 // fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
@@ -1121,7 +1121,37 @@ function unggahPotong(sesi, mulai, b64) {
 
   // biar bisa dilihat di aplikasi tanpa login Google
   try { DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  return _catatFile(fileId, s.mime, s.idProgram, s.judul, s.tanggal);
+}
 
+/**
+ * Dipanggil dashboard setelah file selesai diupload lewat script upload di akun mentoring.
+ * File dicek dulu: harus ada di dalam folder dokumentasi (folder induk atau subfoldernya).
+ */
+function catatUnggahan(payload) {
+  const d = typeof payload === 'string' ? JSON.parse(payload) : (payload || {});
+  const fileId = String(d.fileId || '').trim();
+  if (!/^[\w-]{10,100}$/.test(fileId)) throw new Error('File tidak valid.');
+  const induk = _folderInduk().getId();
+  let file;
+  try { file = DriveApp.getFileById(fileId); } catch (e) { throw new Error('File belum kebaca di Drive. Pastikan folder dokumentasi dibagikan ke akun dashboard.'); }
+  let sah = false;
+  const ortu = file.getParents();
+  while (ortu.hasNext() && !sah) {
+    const f = ortu.next();
+    if (f.getId() === induk) sah = true;
+    else { const kakek = f.getParents(); while (kakek.hasNext()) if (kakek.next().getId() === induk) sah = true; }
+  }
+  if (!sah) throw new Error('File bukan dari folder dokumentasi.');
+  if (_read(SHEETS.dokumentasi).some(function (x) { return x.File === fileId; })) return getData();
+  const mime = file.getMimeType();
+  if (!/^(image|video)\//.test(mime)) throw new Error('Cuma bisa foto atau video.');
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  return _catatFile(fileId, mime, String(d.idProgram || ''), String(d.judul || file.getName()).trim().slice(0, 150), String(d.tanggal || ''));
+}
+
+function _catatFile(fileId, mime, idProgram, judul, tanggal) {
+  const s = { mime: mime, idProgram: idProgram, judul: judul, tanggal: tanggal };
   const sheet = _sheet(SHEETS.dokumentasi);
   if (String(sheet.getRange(1, 6).getValue()).trim() !== 'Jenis') sheet.getRange(1, 6, 1, 2).setValues([['Jenis', 'File']]);
   const lock = LockService.getScriptLock();

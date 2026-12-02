@@ -2115,24 +2115,51 @@ function cobaLagi(fn, kali){
     return new Promise(function(ok){ setTimeout(ok, 1500); }).then(function(){ return cobaLagi(fn, kali - 1); });
   });
 }
+// nama album = nama subfolder di Drive (sama dengan aturan di Apps Script)
+function namaAlbum(id){
+  var p = DATA.program.filter(function(x){ return x.ID === id; })[0];
+  if(!p) return 'Lain-lain';
+  var bln = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  var t = String(p['Tanggal Mulai'] || '').match(/^(\d{4})-(\d{2})/);
+  return String(p['Nama Program'] || 'Program').replace(/[\\/:*?"<>|]+/g, ' ').trim() + (t ? ' (' + bln[Number(t[2]) - 1] + ' ' + t[1] + ')' : '');
+}
+function kirimUpload(body){
+  return fetch(window.UPLOAD_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body) }).then(function(r){
+    if(!r.ok) throw new Error('Server upload error ' + r.status);
+    return r.json();
+  }, function(){ throw new Error('Gagal terhubung ke server upload. Cek internet.'); }).then(function(res){
+    if(!res || !res.ok) throw new Error((res && res.error) || 'Respons server upload kosong.');
+    return res.data;
+  });
+}
 function unggahSatu(u){
+  var lewatMentoring = /^https:\/\/script\.google\.com\//.test(window.UPLOAD_URL || '');
   return kecilkanFoto(u.file).then(function(blob){
     var jpg = blob !== u.file;
     var nama = jpg ? u.nama.replace(/\.[^.]+$/, '') + '.jpg' : u.nama;
     var mime = jpg ? 'image/jpeg' : (u.file.type || 'application/octet-stream');
     var tgl = u.file.lastModified ? new Date(u.file.lastModified) : new Date();
-    return panggil('mulaiUnggah', [{ idProgram: u.prog, nama: nama, mime: mime, ukuran: blob.size,
-      judul: nama.replace(/\.[^.]+$/, ''), tanggal: tgl.getFullYear() + '-' + dua(tgl.getMonth() + 1) + '-' + dua(tgl.getDate()) }])
-    .then(function(s){
+    var judul = nama.replace(/\.[^.]+$/, ''), tglS = tgl.getFullYear() + '-' + dua(tgl.getMonth() + 1) + '-' + dua(tgl.getDate());
+    var mulaiU = lewatMentoring
+      ? kirimUpload({ fn: 'mulai', album: namaAlbum(u.prog), nama: nama, mime: mime, ukuran: blob.size })
+      : panggil('mulaiUnggah', [{ idProgram: u.prog, nama: nama, mime: mime, ukuran: blob.size, judul: judul, tanggal: tglS }]);
+    var potongU = lewatMentoring
+      ? function(sesi, mulai, b64){ return kirimUpload({ fn: 'potong', sesi: sesi, mulai: mulai, data: b64 }); }
+      : function(sesi, mulai, b64){ return panggil('unggahPotong', [sesi, mulai, b64]); };
+    return mulaiU.then(function(s){
       var mulai = 0;
       var kirim = function(){
         var potong = blob.slice(mulai, Math.min(mulai + s.potong, blob.size));
         return keBase64(potong).then(function(b64){
-          return cobaLagi(function(){ return panggil('unggahPotong', [s.sesi, mulai, b64]); }, 3);
+          return cobaLagi(function(){ return potongU(s.sesi, mulai, b64); }, 3);
         }).then(function(r){
           mulai += potong.size;
           u.persen = Math.min(99, Math.round(mulai / blob.size * 100)); gambarUnggah();
           if(r && r.lanjut) return kirim();
+          if(r && r.fileId) return cobaLagi(function(){
+            return panggil('catatUnggahan', [{ fileId: r.fileId, idProgram: u.prog, judul: judul, tanggal: tglS }]);
+          }, 3);
           return r;
         });
       };

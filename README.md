@@ -72,3 +72,10 @@ Foto/video yang diupload dari halaman Dokumentasi masuk ke folder Google Drive, 
 
 Foto otomatis dikecilkan (maks 2048 px), video dikirim per 3 MB (maks 300 MB per file).
 File yang diupload memakai kuota Drive akun yang deploy. Hapus dokumentasi (pengurus) ikut membuang file ke Sampah Drive.
+
+### Upload langsung ke Drive akun mentoring (disarankan)
+
+Biar file dimiliki dan memakai kuota akun email mentoring (bukan akun pribadi ketua),
+pasang script kecil `apps-script-upload/Upload.gs` di akun mentoring (petunjuk ada di atas file itu),
+lalu isi `window.UPLOAD_URL` di `config.js` dengan URL /exec-nya. Folder dokumentasi tetap harus
+dibagikan (Editor) ke akun yang deploy API utama, supaya dashboard bisa mencatat dan membagikan file.
