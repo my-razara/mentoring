@@ -321,6 +321,10 @@
     .tag-peng{display:none;}
   }
 
+  .ct-prog{display:inline-block;margin-top:6px;background:#E3EAEF;color:var(--primary);border:none;border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #ctList .acc:first-child summary{padding-top:2px;}
+
   /* ---------- form ---------- */
   .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0;}
   .field label{font-size:13px;font-weight:600;color:var(--muted);}
@@ -695,6 +699,11 @@
       <div id="keuanganBody"></div>
     </section>
 
+    <section class="page" id="page-catatan" hidden>
+      <h2 class="page-title">Catatan pertemuan</h2>
+      <div id="catatanBody"></div>
+    </section>
+
     <section class="page" id="page-form" hidden>
       <h2 class="page-title">Form</h2>
       <div id="formBody"></div>
@@ -832,7 +841,7 @@
 <script src="config.js"></script>
 <script>
 var DATA = null, KODE = '', filter = 'Semua', aktif = null, editCk = null;
-var JUDUL = { program:'Program', profil:'Profil mentoring', pengurus:'Susunan pengurus', keuangan:'Keuangan', form:'Form', dokumentasi:'Dokumentasi' };
+var JUDUL = { program:'Program', profil:'Profil mentoring', pengurus:'Susunan pengurus', keuangan:'Keuangan', form:'Form', catatan:'Catatan pertemuan', dokumentasi:'Dokumentasi' };
 var TAB = 'program', editDk = null, editPf = null, editKu = null, editCt = null;
 
 var TABS = [
@@ -840,6 +849,7 @@ var TABS = [
   { id: 'profil', label: 'Profil', ikon: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>' },
   { id: 'pengurus', label: 'Pengurus', ikon: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 7.5a3 3 0 0 1 0 5.6M17.5 19a5 5 0 0 0-2-3.8"/>' },
   { id: 'keuangan', label: 'Keuangan', ikon: '<rect x="3" y="6" width="18" height="12.5" rx="2"/><circle cx="12" cy="12.2" r="2.6"/><path d="M6.5 9.5v5.4M17.5 9.5v5.4"/>' },
+  { id: 'catatan', label: 'Catatan', ikon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>' },
   { id: 'form', label: 'Form', ikon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/>' },
   { id: 'dokumentasi', label: 'Dokumen', ikon: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 16.5 9.5 12l4 3.5L16 13.5l4 3.5"/>' }
 ];
@@ -1075,7 +1085,8 @@ var AKSI_FAB = {
   form: function(){ bukaBuatForm(); },
   keuangan: function(){ fokusKe('ku_ket'); },
   pengurus: function(){ bukaAnggota(); },
-  profil: function(){ fokusKe('pf_judul'); }
+  profil: function(){ fokusKe('pf_judul'); },
+  catatan: function(){ fokusKe('ct_judul'); }
 };
 function tekanFab(){ if(AKSI_FAB[TAB]) AKSI_FAB[TAB](); }
 
@@ -1146,7 +1157,7 @@ function pasangTab(){
     return '<button class="' + (TAB === id ? 'on' : '') + '" onclick="pindah(\'' + id + '\')"' + (TAB === id ? ' aria-current="page"' : '') + '>' +
       '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true">' + ikon(id) + '</svg></span>' + t.label + '</button>';
   }).join('');
-  var diLainnya = ['profil', 'pengurus', 'dokumentasi'].indexOf(TAB) > -1;
+  var diLainnya = ['profil', 'pengurus', 'catatan', 'dokumentasi'].indexOf(TAB) > -1;
   bawah += '<button class="' + (diLainnya ? 'on' : '') + '" onclick="bukaLainnya()">' +
     '<span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span>Lainnya</button>';
   document.getElementById('tabbar').innerHTML = bawah;
@@ -1171,7 +1182,7 @@ function bukaLainnya(){
     '<span class="tx">Install aplikasi</span><span class="pan">&#8250;</span></button>';
   document.getElementById('lainnyaIsi').innerHTML =
     '<p class="menu-h">Menu</p><div class="menu-g">' + item('profil', 'Profil mentoring') + item('pengurus', 'Susunan pengurus') +
-    item('dokumentasi', 'Dokumentasi') + '</div><p class="menu-h">Akun</p><div class="menu-g">' + akun + '</div>';
+    item('catatan', 'Catatan pertemuan') + item('dokumentasi', 'Dokumentasi') + '</div><p class="menu-h">Akun</p><div class="menu-g">' + akun + '</div>';
   document.getElementById('lainnya').hidden = false;
 }
 function pindah(id){
@@ -1232,6 +1243,7 @@ function render(){
   renderKeuangan();
   renderDok();
   renderForm();
+  renderCatatanHal();
 }
 
 function setFilter(s){ filter = s; render(); }
@@ -1438,7 +1450,6 @@ function renderProfil(){
     html += '<div class="empty">Profil belum diisi.</div>';
   }
 
-  html += renderCatatan();
 
   if(pengurus()){
     var ed = editPf ? semua.filter(function(p){ return p.ID === editPf; })[0] : null;
@@ -1458,7 +1469,6 @@ function renderProfil(){
       (ed ? '<button class="btn ghost" onclick="editPfBatal()">Batal</button>' : '') +
       '</div></div>';
 
-    html += renderFormCatatan();
   }
 
   el.innerHTML = html;
@@ -1506,21 +1516,35 @@ function hapusPf(id){
 }
 
 /* ---------------- catatan pertemuan ---------------- */
-function renderCatatan(){
-  var list = DATA.catatan.filter(function(c){ return c.Judul; });
-  return '<div class="block" style="margin-top:10px"><p class="bagian-label">Catatan Pertemuan</p>' +
-    (list.length ? list.map(function(c){
-      var sub = [c.Tanggal ? tanggal(c.Tanggal) : '', c.Pencatat ? 'dicatat ' + c.Pencatat : ''].filter(Boolean).join(' — ');
-      return '<details class="acc"><summary><span>' + esc(c.Judul) +
-        (sub ? '<small style="display:block;font-weight:500;font-size:12.5px;color:var(--muted)">' + esc(sub) + '</small>' : '') +
-        '</span></summary>' +
-        '<div class="isi">' + esc(c.Isi || '-') +
-        (pengurus() ? '<div style="display:flex;gap:8px;margin-top:10px">' +
-          '<button class="btn ghost sm" onclick="editCtMulai(\'' + c.ID + '\')">Edit</button>' +
-          '<button class="btn danger sm" onclick="hapusCt(\'' + c.ID + '\')">Hapus</button></div>' : '') +
-        '</div></details>';
-    }).join('') : '<p style="margin:0;font-size:13.5px;color:var(--muted)">Belum ada catatan pertemuan.</p>') +
-    '</div>';
+var cariCt = '';
+function namaProg(id){ var p = DATA.program.filter(function(x){ return x.ID === id; })[0]; return p ? p['Nama Program'] : ''; }
+function kartuCatatan(c, tampilProg){
+  var sub = [c.Tanggal ? tanggal(c.Tanggal) : '', c.Pencatat ? 'dicatat ' + c.Pencatat : ''].filter(Boolean).join(' — ');
+  var prog = tampilProg && c['ID Program'] ? namaProg(c['ID Program']) : '';
+  return '<details class="acc"><summary><span>' + esc(c.Judul) +
+    (sub ? '<small style="display:block;font-weight:500;font-size:12.5px;color:var(--muted)">' + esc(sub) + '</small>' : '') +
+    (prog ? '<button class="ct-prog" onclick="event.preventDefault();bukaDetail(\'' + c['ID Program'] + '\')">' + esc(prog) + '</button>' : '') +
+    '</span></summary><div class="isi">' + esc(c.Isi || '-') +
+    (pengurus() && tampilProg ? '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn ghost sm" onclick="editCtMulai(\'' + c.ID + '\')">Edit</button>' +
+      '<button class="btn danger sm" onclick="hapusCt(\'' + c.ID + '\')">Hapus</button></div>' : '') +
+    '</div></details>';
+}
+function daftarCatatan(){
+  var q = cariCt.trim().toLowerCase();
+  var list = DATA.catatan.filter(function(c){ return c.Judul; }).filter(function(c){
+    if(!q) return true;
+    return [c.Judul, c.Isi, c.Pencatat, namaProg(c['ID Program'])].join(' ').toLowerCase().indexOf(q) > -1;
+  });
+  if(!list.length) return '<p class="kal-kosong" style="margin:0">' + (q ? 'Nggak ada catatan yang cocok.' : 'Belum ada catatan pertemuan.') + '</p>';
+  return list.map(function(c){ return kartuCatatan(c, true); }).join('');
+}
+function renderCatatanHal(){
+  var el = document.getElementById('catatanBody'); if(!el) return;
+  var fokus = document.activeElement && document.activeElement.id === 'ctCari';
+  el.innerHTML = '<input class="search" id="ctCari" type="search" placeholder="Cari catatan" value="' + esc(cariCt) + '" oninput="cariCt=this.value;document.getElementById(\'ctList\').innerHTML=daftarCatatan()" style="margin-bottom:12px">' +
+    '<div class="block" id="ctList">' + daftarCatatan() + '</div>' + (pengurus() ? renderFormCatatan() : '');
+  if(fokus){ var i = document.getElementById('ctCari'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
 function renderFormCatatan(){
   var ed = editCt ? DATA.catatan.filter(function(c){ return c.ID === editCt; })[0] : null;
@@ -1535,6 +1559,11 @@ function renderFormCatatan(){
     DATA.anggota.filter(function(a){ return a.Nama && a.Aktif !== 'Tidak'; }).map(function(a){
       return '<option' + (ed && ed.Pencatat === a.Nama ? ' selected' : '') + '>' + esc(a.Nama) + '</option>';
     }).join('') + '</select></div></div>' +
+    '<div class="field"><label for="ct_prog">Program terkait (opsional)</label><select id="ct_prog">' +
+    '<option value="">Tidak terkait program</option>' +
+    DATA.program.map(function(p){
+      return '<option value="' + esc(p.ID) + '"' + (ed && ed['ID Program'] === p.ID ? ' selected' : '') + '>' + esc(p['Nama Program']) + '</option>';
+    }).join('') + '</select></div>' +
     '<div class="field"><label for="ct_isi">Isi catatan</label>' +
     '<textarea id="ct_isi" rows="6" placeholder="Hasil bahasan, keputusan, dan tindak lanjut">' + esc(ed ? ed.Isi : '') + '</textarea></div>' +
     '<div style="display:flex;gap:8px">' +
@@ -1542,7 +1571,7 @@ function renderFormCatatan(){
     (ed ? '<button class="btn ghost" onclick="editCtBatal()">Batal</button>' : '') +
     '</div></div>';
 }
-function editCtMulai(id){ editCt = id; render(); window.scrollTo(0, document.body.scrollHeight); }
+function editCtMulai(id){ editCt = id; render(); fokusKe('ct_judul'); }
 function editCtBatal(){ editCt = null; render(); }
 function kirimCt(){
   var judul = document.getElementById('ct_judul').value.trim();
@@ -1552,7 +1581,8 @@ function kirimCt(){
     tanggal: document.getElementById('ct_tgl').value,
     judul: judul,
     isi: document.getElementById('ct_isi').value,
-    pencatat: document.getElementById('ct_pencatat').value
+    pencatat: document.getElementById('ct_pencatat').value,
+    idProgram: document.getElementById('ct_prog').value
   };
   var edit = !!editCt;
   editCt = null;
@@ -1872,6 +1902,11 @@ function bukaDetail(id, diam){
     (ed ? '<button class="btn ghost sm" onclick="editCkBatal()">Batal</button>' : '') +
     '</div></div>';
   html += '</div>';
+
+  var ctProg = DATA.catatan.filter(function(c){ return c['ID Program'] === id && c.Judul; });
+  if(ctProg.length){
+    html += '<div class="block"><h4>Catatan pertemuan</h4>' + ctProg.map(function(c){ return kartuCatatan(c, false); }).join('') + '</div>';
+  }
 
   var dok = DATA.dokumentasi.filter(function(k){ return k['ID Program'] === id && k.Judul && k.Link; });
   if(dok.length){

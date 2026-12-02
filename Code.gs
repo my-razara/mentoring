@@ -36,7 +36,7 @@ const HEADERS = {
   Persiapan: ['ID', 'ID Program', 'Item', 'PIC', 'Deadline', 'Selesai'],
   Anggota: ['Nama', 'Peran', 'Kontak', 'Aktif', 'Urutan', 'Foto'],
   Profil: ['ID', 'Bagian', 'Judul', 'Isi', 'Urutan'],
-  Catatan: ['ID', 'Tanggal', 'Judul', 'Isi', 'Pencatat'],
+  Catatan: ['ID', 'Tanggal', 'Judul', 'Isi', 'Pencatat', 'ID Program'],
   Dokumentasi: ['ID', 'ID Program', 'Judul', 'Link', 'Tanggal'],
   Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
   Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat'],
@@ -834,12 +834,15 @@ function simpanCatatan(payload, kode) {
   const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
   if (!String(data.judul || '').trim()) throw new Error('Judul pertemuan belum diisi.');
   const sheet = _sheet(SHEETS.catatan);
+  // sheet lama belum punya kolom ID Program: tambahin judul kolomnya sekali
+  if (String(sheet.getRange(1, 6).getValue()).trim() !== 'ID Program') sheet.getRange(1, 6).setValues([['ID Program']]);
   const baris = [
     data.id || _newId('CT'),
     data.tanggal || Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd'),
     String(data.judul).trim(),
     String(data.isi || ''),
-    String(data.pencatat || '').trim()
+    String(data.pencatat || '').trim(),
+    String(data.idProgram || '').trim()
   ];
   let row = data.id ? _findRow(SHEETS.catatan, data.id) : -1;
   if (row < 0) row = sheet.getLastRow() + 1;
