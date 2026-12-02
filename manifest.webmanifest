@@ -2,7 +2,7 @@
   "name": "Mentoring Ashabul Istiqomah",
   "short_name": "Mentoring AI",
   "description": "Dashboard program, jadwal, dan kas mentoring Ashabul Istiqomah.",
-  "id": "./",
+  "id": "/mentoring/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
