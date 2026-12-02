@@ -28,7 +28,8 @@ const SHEETS = {
   keuangan: 'Keuangan',
   form: 'Form',
   jawaban: 'Jawaban',
-  notif: 'Notif'
+  notif: 'Notif',
+  usulan: 'Usulan'
 };
 
 const HEADERS = {
@@ -42,7 +43,8 @@ const HEADERS = {
   Keuangan: ['ID', 'Tanggal', 'Kas', 'Jenis', 'Keterangan', 'Jumlah'],
   Form: ['ID', 'Judul', 'Deskripsi', 'Pertanyaan', 'Status', 'Tenggat', 'Dibuat', 'Wajib'],
   Jawaban: ['ID', 'ID Form', 'Waktu', 'Isi'],
-  Notif: ['Token', 'Kota', 'Kategori', 'Diupdate']
+  Notif: ['Token', 'Kota', 'Kategori', 'Diupdate'],
+  Usulan: ['ID', 'Waktu', 'Nama', 'Kegiatan', 'Kategori', 'Tanggal', 'Jam', 'Lokasi', 'PJ', 'Detail', 'Status', 'ID Program']
 };
 
 const TIPE_SOAL = ['singkat', 'paragraf', 'pilihan', 'centang', 'tanggal'];
@@ -75,7 +77,8 @@ const API_FUNGSI = [
   'simpanDokumentasi', 'hapusDokumentasi',
   'simpanForm', 'hapusForm', 'kirimJawaban',
   'daftarNotif', 'hapusNotif', 'tesNotif',
-  'mulaiUnggah', 'unggahPotong', 'catatUnggahan'
+  'mulaiUnggah', 'unggahPotong', 'catatUnggahan',
+  'kirimUsulan', 'statusUsulan', 'hapusUsulan'
 ];
 
 // fungsi yang nggak ngubah data dashboard (cache nggak perlu dibuang)
@@ -588,12 +591,15 @@ function _bacaSemua() {
       let soal = [];
       try { soal = JSON.parse(f.Pertanyaan || '[]'); } catch (e) { soal = []; }
       return { ID: f.ID, Judul: f.Judul, Deskripsi: f.Deskripsi, Pertanyaan: soal,
-        Status: f.Status || 'Buka', Tenggat: f.Tenggat, Dibuat: f.Dibuat };
+        Status: f.Status || 'Buka', Tenggat: f.Tenggat, Dibuat: f.Dibuat, Wajib: f.Wajib || 'Ya' };
     }).sort(function (a, b) { return String(b.Dibuat || '').localeCompare(String(a.Dibuat || '')); }),
     jawaban: _read(SHEETS.jawaban).map(function (j) {
       let isi = {};
       try { isi = JSON.parse(j.Isi || '{}'); } catch (e) { isi = {}; }
       return { ID: j.ID, 'ID Form': j['ID Form'], Waktu: j.Waktu, Isi: isi };
+    }),
+    usulan: _read(SHEETS.usulan).sort(function (a, b) {
+      return String(b.Waktu || '').localeCompare(String(a.Waktu || ''));
     }),
     opsi: { status: STATUS_LIST, kategori: KATEGORI_LIST, kas: KAS_LIST, jenis: JENIS_LIST, bagian: BAGIAN_LIST }
   };
@@ -673,6 +679,7 @@ function simpanProgram(payload, kode) {
     sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
     sheet.getRange(row, 4, 1, 3).setNumberFormat('@');
     _notifProgram(baris, lama);
+    if (data.dariUsulan) _tandaiUsulan(data.dariUsulan, 'Diterima', baris[0]);
     return getData();
   } finally {
     lock.releaseLock();
@@ -1589,4 +1596,60 @@ function _kirimFcm(daftar, pesan) {
     CacheService.getScriptCache().remove(KUNCI_TOKEN);
   }
   return { terkirim: ok, galat: galat, dibuang: buang.length };
+}
+
+/* ============================ USULAN KEGIATAN ============================ */
+// Semua anggota bisa ngusulin kegiatan (tanpa kode). Pengurus yang nerima / nolak.
+
+const PJ_USULAN = ['Siap, saya yang pegang', 'Siap bantu, tapi bukan PJ', 'Belum bisa'];
+
+function kirimUsulan(payload) {
+  const d = typeof payload === 'string' ? JSON.parse(payload) : (payload || {});
+  const t = function (v, n) { return String(v || '').trim().slice(0, n); };
+  const nama = t(d.nama, 60), kegiatan = t(d.kegiatan, 120);
+  if (!nama) throw new Error('Nama kamu belum diisi.');
+  if (!kegiatan) throw new Error('Nama kegiatan belum diisi.');
+  const tgl = /^\d{4}-\d{2}-\d{2}$/.test(d.tanggal || '') ? d.tanggal : '';
+  const baris = [
+    _newId('US'), Utilities.formatDate(new Date(), _tz(), 'yyyy-MM-dd HH:mm'), nama, kegiatan,
+    KATEGORI_LIST.indexOf(d.kategori) > -1 ? d.kategori : 'Lainnya', tgl, t(d.jam, 40), t(d.lokasi, 120),
+    PJ_USULAN.indexOf(d.pj) > -1 ? d.pj : '', t(d.detail, 1500), 'Baru', ''
+  ];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = _sheet(SHEETS.usulan);
+    const row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, baris.length).setValues([baris]);
+    sheet.getRange(row, 2).setNumberFormat('@');
+    sheet.getRange(row, 6, 1, 2).setNumberFormat('@');
+  } finally {
+    lock.releaseLock();
+  }
+  _antriNotif('info', '💡 Usulan kegiatan: ' + kegiatan, 'Diusulkan ' + nama + (tgl ? ' · ' + _tglIndo(tgl) : '') + '. Cek di halaman Program.',
+    './#usulan', 'usulan');
+  return getData();
+}
+
+function _tandaiUsulan(id, status, idProgram) {
+  const row = _findRow(SHEETS.usulan, id);
+  if (row < 0) return;
+  const sheet = _sheet(SHEETS.usulan);
+  sheet.getRange(row, 11).setValue(status);
+  if (idProgram !== undefined) sheet.getRange(row, 12).setValue(idProgram || '');
+}
+
+function statusUsulan(id, status, kode) {
+  _guard(kode);
+  if (['Baru', 'Diterima', 'Ditolak'].indexOf(status) === -1) throw new Error('Status usulan tidak dikenal.');
+  if (_findRow(SHEETS.usulan, id) < 0) throw new Error('Usulan tidak ditemukan.');
+  _tandaiUsulan(id, status, status === 'Baru' ? '' : undefined);
+  return getData();
+}
+
+function hapusUsulan(id, kode) {
+  _guard(kode);
+  const row = _findRow(SHEETS.usulan, id);
+  if (row > 0) _sheet(SHEETS.usulan).deleteRow(row);
+  return getData();
 }

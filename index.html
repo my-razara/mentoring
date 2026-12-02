@@ -486,6 +486,27 @@
   .fm .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
   .fm p{margin:5px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap;}
   .fm .aksi{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
+  .usulan{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
+  .usulan .kepala{display:flex;align-items:center;gap:10px;}
+  .usulan .kepala .tx{flex:1;min-width:0;}
+  .usulan .kepala b{display:block;font-size:15.5px;font-weight:800;}
+  .usulan .kepala span{font-size:12.5px;color:var(--muted);}
+  .usulan .ik{width:38px;height:38px;border-radius:11px;background:#FBEFD0;color:#8A6410;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .usulan .ik svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .us-i{border-top:1px solid var(--line);padding:11px 0 2px;margin-top:11px;}
+  .us-i .baris{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .us-i b{font-size:14.5px;}
+  .us-i small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .us-i p{margin:6px 0 0;font-size:13.5px;color:var(--ink);white-space:pre-wrap;}
+  .us-i .aksi{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .pill.us-Baru{background:#FBEFD0;color:#7A5B12;}
+  .pill.us-Diterima{background:#D9F2E2;color:#1B6B3C;}
+  .pill.us-Ditolak{background:#EEF0F2;color:#5B6670;}
+  .us-lagi{background:none;border:none;color:var(--primary);font-weight:800;font-size:13.5px;padding:10px 0 0;cursor:pointer;}
+  .dlg.lebar{max-width:440px;max-height:calc(100vh - 36px);overflow:auto;}
+  .dlg .field{margin-bottom:11px;}
+  .dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .dlg .row2 > *{min-width:0;}
   .jenis-f{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin:0 6px 6px 0;}
   .jenis-f.wajib{background:#DCEAF2;color:var(--primary);}
   .jenis-f.ops-f{background:#EEF0F2;color:#5B6670;}
@@ -791,6 +812,7 @@
       </div>
 
       <div class="list" id="list"></div>
+      <div id="usulanBox"></div>
       </div>
       </div>
     </section>
@@ -1193,6 +1215,13 @@ function bukaDariLink(){
     bukaDetail(pg[1]);
     return;
   }
+  if(location.hash === '#usulan'){
+    history.replaceState(null, '', location.pathname + location.search);
+    if(TAB !== 'program') pindah('program');
+    usulanSemua = true; renderUsulan();
+    var ub = document.getElementById('usulanBox'); if(ub) ub.scrollIntoView({ block: 'start' });
+    return;
+  }
   var hl = (location.hash || '').match(/^#(catatan|dokumentasi|keuangan|profil|pengurus)$/);
   if(hl){
     history.replaceState(null, '', location.pathname + location.search);
@@ -1317,8 +1346,9 @@ function tekanFab(){ if(AKSI_FAB[TAB]) AKSI_FAB[TAB](); }
 
 /* ---------------- dialog (pengganti popup bawaan) ---------------- */
 var dlgEnter = null, setelahMasuk = null;
-function bukaDlg(html, fokus){
+function bukaDlg(html, fokus, lebar){
   document.getElementById('dlgIsi').innerHTML = html;
+  document.querySelector('#dlg .dlg').classList.toggle('lebar', !!lebar);
   document.getElementById('dlg').hidden = false;
   var el = fokus && document.getElementById(fokus);
   if(el) setTimeout(function(){ el.focus(); }, 30);
@@ -1467,6 +1497,7 @@ function render(){
     '<div class="empty">Belum ada program di sini. ' + (pengurus() ? 'Tekan tombol tambah program buat mulai.' : 'Cek lagi nanti ya.') + '</div>';
 
   renderKal();
+  renderUsulan();
   renderProfil();
   renderPengurus();
   renderKeuangan();
@@ -2555,7 +2586,9 @@ function hapusAgt(row){
 }
 
 /* ---------------- form program ---------------- */
+var usulanDipakai = null;
 function bukaForm(id){
+  usulanDipakai = null;
   var x = id ? DATA.program.filter(function(p){ return p.ID === id; })[0] : null;
   document.getElementById('fTitle').textContent = x ? 'Edit program' : 'Program baru';
   document.getElementById('f_id').value = x ? x.ID : '';
@@ -2592,10 +2625,13 @@ function simpanForm(){
     pj: document.getElementById('f_pj').value.trim(),
     lokasi: document.getElementById('f_lokasi').value.trim(),
     tujuan: document.getElementById('f_tujuan').value.trim(),
-    catatan: document.getElementById('f_catatan').value.trim()
+    catatan: document.getElementById('f_catatan').value.trim(),
+    dariUsulan: usulanDipakai || ''
   };
+  var dariUs = !!usulanDipakai;
   call('simpanProgram', [JSON.stringify(data), KODE]).then(function(d){
-    tutup('form'); segarkan(d); toast('Program disimpan');
+    usulanDipakai = null;
+    tutup('form'); segarkan(d); toast(dariUs ? 'Usulan dijadikan program' : 'Program disimpan');
   }).catch(gagal);
 }
 
@@ -2606,6 +2642,92 @@ document.addEventListener('keydown', function(e){
     ['form','detail','anggota','fotoBox','isiFormP','buatFormP','hasilFormP','lainnya'].forEach(tutup);
   }
 });
+
+/* ---------------- usulan kegiatan ---------------- */
+var usulanSemua = false;
+var ikonIde = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>';
+function renderUsulan(){
+  var el = document.getElementById('usulanBox'); if(!el || !DATA) return;
+  var list = (DATA.usulan || []).slice().sort(function(a, b){
+    var o = { Baru: 0, Diterima: 1, Ditolak: 2 };
+    return (o[a.Status] || 0) - (o[b.Status] || 0) || String(b.Waktu).localeCompare(String(a.Waktu));
+  });
+  var baru = list.filter(function(u){ return (u.Status || 'Baru') === 'Baru'; }).length;
+  var tampil = usulanSemua ? list : list.slice(0, 3);
+  el.innerHTML = '<div class="usulan"><div class="kepala"><span class="ik">' + ikonIde + '</span><div class="tx"><b>Usulan kegiatan</b>' +
+    '<span>' + (list.length ? (baru ? baru + ' usulan nunggu dibahas pengurus' : 'Semua usulan sudah dibahas') : 'Punya ide acara? Usulin aja di sini') + '</span></div>' +
+    '<button class="btn sm" onclick="bukaUsulan()">Usulkan</button></div>' +
+    tampil.map(function(u){
+      var st = u.Status || 'Baru';
+      var info = [u.Kategori, u.Tanggal ? tanggal(u.Tanggal) : '', u.Jam, u.Lokasi].filter(Boolean).join(' · ');
+      var prog = u['ID Program'] && DATA.program.filter(function(p){ return p.ID === u['ID Program']; })[0];
+      return '<div class="us-i"><div class="baris"><div><b>' + esc(u.Kegiatan) + '</b><small>dari ' + esc(u.Nama) + (info ? ' · ' + esc(info) : '') + '</small></div>' +
+        '<span class="pill us-' + st + '">' + st + '</span></div>' +
+        (u.Detail ? '<p>' + esc(u.Detail) + '</p>' : '') +
+        (u.PJ && pengurus() ? '<small>' + esc(u.PJ) + '</small>' : '') +
+        ((pengurus() || prog) ? '<div class="aksi">' +
+          (prog ? '<button class="btn ghost sm" onclick="bukaDetail(\'' + prog.ID + '\')">Lihat program</button>' : '') +
+          (pengurus() && st === 'Baru' ? '<button class="btn sm" onclick="jadikanProgram(\'' + u.ID + '\')">Jadikan program</button>' +
+            '<button class="btn ghost sm" onclick="ubahUsulan(\'' + u.ID + '\',\'Ditolak\')">Tolak</button>' : '') +
+          (pengurus() && st === 'Ditolak' ? '<button class="btn ghost sm" onclick="ubahUsulan(\'' + u.ID + '\',\'Baru\')">Bahas lagi</button>' : '') +
+          (pengurus() ? '<button class="btn danger sm" onclick="hapusUsulanIni(\'' + u.ID + '\')">Hapus</button>' : '') +
+        '</div>' : '') + '</div>';
+    }).join('') +
+    (list.length > 3 ? '<button class="us-lagi" onclick="usulanSemua=!usulanSemua;renderUsulan()">' +
+      (usulanSemua ? 'Tampilkan lebih sedikit' : 'Lihat semua usulan (' + list.length + ')') + '</button>' : '') + '</div>';
+}
+function bukaUsulan(){
+  var nama = ''; try { nama = localStorage.getItem('ai_nama') || ''; } catch(e){}
+  var kat = (DATA.opsi && DATA.opsi.kategori) || ['Lainnya'];
+  bukaDlg('<h3 id="dlgJudul">Usulkan kegiatan</h3><p>Nanti pengurus yang bahas dan masukin ke jadwal.</p>' +
+    '<div class="field"><label for="us_nama">Nama kamu</label><input id="us_nama" value="' + esc(nama) + '" placeholder="Nama"></div>' +
+    '<div class="field"><label for="us_keg">Nama kegiatan</label><input id="us_keg" placeholder="Futsal bareng, kajian, bukber..."></div>' +
+    '<div class="field"><label for="us_kat">Jenis kegiatan</label><select id="us_kat">' + kat.map(function(k){ return '<option>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="row2"><div class="field"><label for="us_tgl">Usulan tanggal</label><input id="us_tgl" type="date"></div>' +
+    '<div class="field"><label for="us_jam">Jam</label><input id="us_jam" placeholder="19.30"></div></div>' +
+    '<div class="field"><label for="us_lok">Tempat</label><input id="us_lok" placeholder="Opsional"></div>' +
+    '<div class="field"><label for="us_pj">Siap jadi penanggung jawab?</label><select id="us_pj">' +
+      '<option>Siap, saya yang pegang</option><option selected>Siap bantu, tapi bukan PJ</option><option>Belum bisa</option></select></div>' +
+    '<div class="field"><label for="us_det">Gambaran acara &amp; kebutuhannya</label><textarea id="us_det" rows="3" placeholder="Opsional"></textarea></div>' +
+    '<p class="salah" id="usSalah"></p>' +
+    '<div class="aksi"><button class="btn ghost" onclick="tutupDlg()">Batal</button><button class="btn" id="usOk">Kirim usulan</button></div>',
+    nama ? 'us_keg' : 'us_nama', true);
+  var ok = document.getElementById('usOk');
+  ok.onclick = function(){
+    var g = function(id){ return document.getElementById(id).value.trim(); };
+    var d = { nama: g('us_nama'), kegiatan: g('us_keg'), kategori: g('us_kat'), tanggal: g('us_tgl'), jam: g('us_jam'),
+      lokasi: g('us_lok'), pj: g('us_pj'), detail: g('us_det') };
+    var salah = document.getElementById('usSalah');
+    if(!d.nama){ salah.textContent = 'Nama kamu belum diisi.'; return; }
+    if(!d.kegiatan){ salah.textContent = 'Nama kegiatan belum diisi.'; return; }
+    try { localStorage.setItem('ai_nama', d.nama); } catch(e){}
+    ok.disabled = true; ok.textContent = 'Mengirim...'; salah.textContent = '';
+    call('kirimUsulan', [JSON.stringify(d)]).then(function(res){
+      tutupDlg(); segarkan(res); toast('Usulan terkirim, makasih!');
+    }).catch(function(e){ ok.disabled = false; ok.textContent = 'Kirim usulan'; salah.textContent = (e && e.message) || 'Gagal mengirim.'; });
+  };
+}
+function jadikanProgram(id){
+  var u = (DATA.usulan || []).filter(function(x){ return x.ID === id; })[0]; if(!u) return;
+  bukaForm();
+  usulanDipakai = id;
+  document.getElementById('fTitle').textContent = 'Program dari usulan';
+  document.getElementById('f_nama').value = u.Kegiatan || '';
+  if(DATA.opsi.kategori.indexOf(u.Kategori) > -1) document.getElementById('f_kategori').value = u.Kategori;
+  document.getElementById('f_mulai').value = u.Tanggal || '';
+  document.getElementById('f_waktu').value = u.Jam || '';
+  document.getElementById('f_lokasi').value = u.Lokasi || '';
+  document.getElementById('f_pj').value = /saya yang pegang/.test(u.PJ || '') ? u.Nama : '';
+  document.getElementById('f_catatan').value = ['Usulan dari ' + u.Nama, u.Detail].filter(Boolean).join('. ');
+}
+function ubahUsulan(id, st){
+  call('statusUsulan', [id, st, KODE]).then(function(d){ segarkan(d); toast(st === 'Ditolak' ? 'Usulan ditolak' : 'Usulan dibuka lagi'); }).catch(gagal);
+}
+function hapusUsulanIni(id){
+  tanya('Hapus usulan ini?', function(){
+    call('hapusUsulan', [id, KODE]).then(function(d){ segarkan(d); toast('Usulan dihapus'); }).catch(gagal);
+  });
+}
 
 /* ---------------- form ---------------- */
 var TIPE = { singkat:'Jawaban singkat', paragraf:'Paragraf', pilihan:'Pilihan ganda', centang:'Centang beberapa', tanggal:'Tanggal' };
