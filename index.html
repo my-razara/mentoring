@@ -407,6 +407,44 @@
   .toast.err{background:var(--danger);}
   .loading{padding:60px 20px;text-align:center;color:var(--muted);}
 
+  /* ---------- layar pembuka (lanjutan splash bawaan HP) ---------- */
+  #splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+    background:radial-gradient(circle at 50% 42%,#0B3448 0%,#051D29 55%,#03141C 100%);color:#fff;
+    transition:opacity .45s ease,visibility .45s;}
+  #splash.keluar{opacity:0;visibility:hidden;}
+  #splash.keluar .sp-logo{animation:none;transform:scale(1.18);transition:transform .45s ease;}
+  .sp-logo{position:relative;width:132px;height:132px;animation:spMuncul .8s cubic-bezier(.2,1.4,.4,1) both;}
+  .sp-logo img{position:relative;z-index:2;width:100%;height:100%;border-radius:50%;display:block;
+    box-shadow:0 10px 40px rgba(0,0,0,.45);}
+  .sp-cahaya{position:absolute;inset:-28px;border-radius:50%;z-index:0;
+    background:radial-gradient(circle,rgba(246,184,43,.38) 0%,rgba(246,184,43,0) 65%);animation:spDenyut 2.2s ease-in-out .5s infinite;}
+  .sp-cincin{position:absolute;inset:-12px;border-radius:50%;z-index:1;
+    background:conic-gradient(from 0deg,rgba(246,184,43,0) 0deg,#F6B82B 80deg,rgba(46,123,214,.9) 160deg,rgba(46,123,214,0) 220deg);
+    -webkit-mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 69%,transparent 70.5%);
+            mask:radial-gradient(circle,transparent 63%,#000 64.5%,#000 69%,transparent 70.5%);
+    animation:spPutar 1.4s linear infinite, spMasuk .6s ease .35s both;}
+  .sp-kilau{position:absolute;inset:0;z-index:3;border-radius:50%;overflow:hidden;pointer-events:none;}
+  .sp-kilau::after{content:'';position:absolute;top:-20%;bottom:-20%;width:38%;left:-60%;transform:skewX(-20deg);
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.38),rgba(255,255,255,0));
+    animation:spKilau 2.4s ease-in-out .9s infinite;}
+  .sp-teks{text-align:center;}
+  .sp-teks b{display:block;font-size:22px;font-weight:800;letter-spacing:.02em;animation:spNaik .6s ease .45s both;}
+  .sp-teks span{display:block;margin-top:4px;font-size:12px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:#F6B82B;
+    animation:spNaik .6s ease .65s both;}
+  .sp-bar{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;animation:spMasuk .4s ease .9s both;}
+  .sp-bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#2E7BD6,#F6B82B);
+    animation:spJalan 1.1s ease-in-out infinite;}
+  @keyframes spMuncul{0%{transform:scale(.55);opacity:0;}100%{transform:scale(1);opacity:1;}}
+  @keyframes spDenyut{0%,100%{transform:scale(.92);opacity:.55;}50%{transform:scale(1.08);opacity:1;}}
+  @keyframes spPutar{to{transform:rotate(360deg);}}
+  @keyframes spMasuk{from{opacity:0;}to{opacity:1;}}
+  @keyframes spKilau{0%{left:-60%;}55%,100%{left:130%;}}
+  @keyframes spNaik{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  @keyframes spJalan{0%{transform:translateX(-100%);}100%{transform:translateX(260%);}}
+  @media(prefers-reduced-motion:reduce){
+    #splash *, #splash *::after{animation-duration:.01s !important;animation-iteration-count:1 !important;}
+  }
+
   /* ---------- tab bar ---------- */
   .tabbar{
     position:fixed;left:0;right:0;bottom:0;z-index:45;
@@ -754,6 +792,12 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-logo"><span class="sp-cahaya"></span><span class="sp-cincin"></span>
+    <img src="icons/icon-maskable-512.png" alt=""><span class="sp-kilau"></span></div>
+  <div class="sp-teks"><b>Ashabul Istiqomah</b><span>Mentoring</span></div>
+  <div class="sp-bar"><i></i></div>
+</div>
 
 <div class="shell">
 <aside class="sidebar" id="sidebar">
@@ -1157,8 +1201,19 @@ function simpanLokal(d){
 function ambilLokal(){
   try { var t = localStorage.getItem(SIMPAN_LOKAL); return t ? JSON.parse(t) : null; } catch(e){ return null; }
 }
+var splashMulai = Date.now();
+function tutupSplash(){
+  var el = document.getElementById('splash'); if(!el || el.classList.contains('keluar')) return;
+  // tampil minimal 1,6 detik biar animasinya kelihatan
+  setTimeout(function(){
+    el.classList.add('keluar');
+    setTimeout(function(){ el.remove(); }, 500);
+  }, Math.max(0, 1600 - (Date.now() - splashMulai)));
+}
+setTimeout(tutupSplash, 12000); // jaga-jaga kalau internet lemot banget
 function tampilkan(d){
   DATA = d;
+  tutupSplash();
   document.getElementById('loading').hidden = true;
   document.getElementById('app').hidden = false;
   document.getElementById('tabbar').hidden = false;
@@ -1246,6 +1301,7 @@ function muat(){
   }).catch(function(e){
     console.error(e);
     if(DATA){ toast('Gagal memperbarui data, yang tampil data terakhir.', true); return; }
+    tutupSplash();
     document.getElementById('loading').textContent = 'Gagal memuat data. ' + ((e && e.message) || '') + ' Muat ulang halaman buat coba lagi.';
   });
 }
