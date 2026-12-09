@@ -788,6 +788,9 @@
     border:1px solid #B9D2E0;border-radius:var(--radius);padding:11px 12px 11px 14px;
   }
   .install-card[hidden]{display:none;}
+  .install-m{display:block;width:100%;margin:14px 0 0;padding:14px;border-radius:12px;border:1px solid #1F4659;
+    background:#0A2431;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;}
+  .install-m[hidden]{display:none;}
   .install-card div{flex:1;min-width:0;}
   .install-card b{display:block;font-size:14px;}
   .install-card span{font-size:12.5px;color:var(--muted);}
@@ -823,7 +826,7 @@
     .prog-main .tools{margin-top:14px;}
     .prog-main{order:1;}
     .terdekat{display:block;}
-    .install-card{display:none;}
+    .install-card,.install-m{display:none !important;}
     .tools{flex-direction:row;align-items:center;flex-wrap:wrap;margin-top:0;}
     .tools .search{flex:1 1 260px;}
     .chips{flex:0 1 auto;}
@@ -893,11 +896,7 @@
         <button class="btn sm" onclick="bukaNotif()">Nyalakan</button>
         <button class="x" onclick="tutupKartuNotif()" aria-label="Tutup">&times;</button>
       </div>
-      <div class="install-card" id="installCard" hidden>
-        <div><b>Pasang sebagai aplikasi</b><span>Buka dashboard langsung dari layar utama HP.</span></div>
-        <button class="btn sm" onclick="pasangApp()">Install</button>
-        <button class="x" onclick="tutupInstall()" aria-label="Tutup">&times;</button>
-      </div>
+      <button class="install-m" id="installM" hidden onclick="pasangApp()">Install aplikasi</button>
       <div class="summary" id="summary"></div>
 
       <div class="prog-grid">
@@ -3688,12 +3687,14 @@ setTimeout(segarkanNotif, 3000);
 
 /* ---------------- aplikasi (PWA) ---------------- */
 var promptInstall = null;
-function tampilInstall(){
-  var tutup = false;
-  try { tutup = localStorage.getItem('ai_install_tutup') === '1'; } catch(e){}
-  document.getElementById('installSide').hidden = !promptInstall;
-  document.getElementById('installCard').hidden = !promptInstall || tutup;
+function sudahTerpasang(){
+  return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 }
+function tampilInstall(){
+  document.getElementById('installSide').hidden = !promptInstall;
+  document.getElementById('installM').hidden = sudahTerpasang();
+}
+tampilInstall();
 window.addEventListener('beforeinstallprompt', function(e){
   e.preventDefault(); promptInstall = e; tampilInstall();
 });
@@ -3701,7 +3702,12 @@ window.addEventListener('appinstalled', function(){
   promptInstall = null; tampilInstall(); toast('Aplikasi terpasang');
 });
 function pasangApp(){
-  if(!promptInstall) return;
+  if(!promptInstall){
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    toast(ios ? 'Tekan tombol Bagikan, lalu pilih "Tambah ke Layar Utama"'
+              : 'Buka menu browser (titik tiga), lalu pilih "Install aplikasi"');
+    return;
+  }
   promptInstall.prompt();
   promptInstall.userChoice.then(function(){ promptInstall = null; tampilInstall(); });
 }
