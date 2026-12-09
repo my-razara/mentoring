@@ -3506,7 +3506,7 @@ function bukaHasilForm(id){
   document.getElementById('hasilBody').innerHTML =
     '<div class="block" style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
       '<div><b style="font-size:24px">' + js.length + '</b> <span style="color:var(--muted);font-size:14px">jawaban masuk</span></div>' +
-      (js.length ? '<button class="btn ghost sm" onclick="unduhJawaban(\'' + id + '\')">Download CSV</button>' : '') + '</div>' +
+      (js.length ? '<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="unduhExcel(\'' + id + '\')">Download Excel</button><button class="btn ghost sm" onclick="unduhJawaban(\'' + id + '\')">CSV</button></span>' : '') + '</div>' +
     (rekap ? '<div class="block"><h4>Rekap pilihan</h4>' + rekap + '</div>' : '') +
     '<div class="block"><h4>Semua jawaban</h4>' + (js.length ? js.map(function(j){
       return '<div class="jw"><div class="wkt">' + esc(j.Waktu) + '</div><dl>' + f.Pertanyaan.map(function(q){
@@ -3515,6 +3515,50 @@ function bukaHasilForm(id){
     }).join('') : '<p class="kal-kosong">Belum ada yang mengisi.</p>') + '</div>';
   document.getElementById('hasilFormP').hidden = false;
   document.querySelector('#hasilFormP .panel').scrollTop = 0;
+}
+function unduhExcel(id){
+  var f = DATA.form.filter(function(x){ return x.ID === id; })[0]; if(!f) return;
+  var jalan = function(){
+    var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Jawaban');
+    var judul = ['No', 'Waktu'].concat(f.Pertanyaan.map(function(q){ return q.label; }));
+    var js = jawabanForm(id).slice().sort(function(a, b){ return String(a.Waktu).localeCompare(String(b.Waktu)); });
+    var rows = js.map(function(j, i){ return [i + 1, String(j.Waktu)].concat(f.Pertanyaan.map(function(q){ return teksJawaban(j.Isi[q.id]) || '-'; })); });
+    var sisi = { style: 'thin', color: { argb: 'FFB9C7D0' } }, garis = { top: sisi, left: sisi, bottom: sisi, right: sisi };
+    ws.addRow([f.Judul]); ws.mergeCells(1, 1, 1, judul.length);
+    ws.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF0B2A38' } };
+    ws.addRow([js.length + ' jawaban']); ws.getCell('A2').font = { color: { argb: 'FF5B6B75' } };
+    ws.addRow([]);
+    var h = ws.addRow(judul);
+    h.eachCell(function(c){ c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2A38' } };
+      c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = garis; });
+    h.height = 24;
+    rows.forEach(function(r, i){
+      var row = ws.addRow(r);
+      row.eachCell({ includeEmpty: true }, function(c, n){
+        c.border = garis; c.alignment = { vertical: 'top', wrapText: true, horizontal: n === 1 ? 'center' : 'left' };
+        if(i % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F6F9' } };
+      });
+    });
+    judul.forEach(function(t, i){
+      var m = String(t).length;
+      rows.forEach(function(r){ m = Math.max(m, String(r[i]).length); });
+      ws.getColumn(i + 1).width = i === 0 ? 6 : Math.min(48, Math.max(14, m + 3));
+    });
+    ws.views = [{ state: 'frozen', ySplit: 4 }];
+    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: judul.length } };
+    wb.xlsx.writeBuffer().then(function(buf){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = f.Judul.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.xlsx';
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+  };
+  if(window.ExcelJS) return jalan();
+  toast('Menyiapkan Excel…');
+  var sc = document.createElement('script');
+  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+  sc.onload = jalan; sc.onerror = function(){ toast('Gagal memuat Excel, coba CSV'); };
+  document.head.appendChild(sc);
 }
 function unduhJawaban(id){
   var f = DATA.form.filter(function(x){ return x.ID === id; })[0]; if(!f) return;
