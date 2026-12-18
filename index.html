@@ -3579,7 +3579,7 @@ var FIREBASE = {
   authDomain: 'app-razara.firebaseapp.com',
   projectId: 'app-razara',
   messagingSenderId: '829840442733',
-  appId: '1:829840442733:web:b94b0376826beb4b68c664'
+  appId: '1:829840442733:web:07222df55641132468c664'
 };
 var VAPID = 'BPeNgTZVWvQ5Ho0t_Sw71EcfWVCZrjbAjU49STds2KhYFvfm4lk7rRexjIdqqCuUEKcz2bVDpMIhVdIYGu_J86A';
 var FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -3723,7 +3723,11 @@ function segarkanNotif(){
     return c.match('/__pushchg').then(function(r){ if(r){ c.delete('/__pushchg'); return true; } return false; });
   }).catch(function(){ return false; });
   paksa.then(function(ganti){
-    if(ganti || !s.at || Date.now() - s.at > 864e5) daftarkanNotif(s).catch(function(){});
+    var baru = false;
+    try { baru = localStorage.getItem('ai_fb_app2') !== '1'; } catch(e){}
+    if(ganti || baru || !s.at || Date.now() - s.at > 864e5) daftarkanNotif(s).then(function(){
+      try { localStorage.setItem('ai_fb_app2', '1'); } catch(e){}
+    }).catch(function(){});
   });
 }
 tampilKartuNotif();
